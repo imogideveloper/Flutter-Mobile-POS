@@ -124,7 +124,7 @@ void main() {
     expect(container.read(piutangPelangganProvider).value ?? [], isEmpty);
 
     // Pelunasan lewat layar Order belum dibayar (menu Lainnya).
-    await tester.tap(find.text('Lainnya'));
+    await bukaLainnya(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Order belum dibayar'));
     await tester.pumpAndSettle();

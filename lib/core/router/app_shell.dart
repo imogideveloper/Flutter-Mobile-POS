@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/lainnya/presentation/pages/lainnya_page.dart';
 import '../providers/izin_provider.dart';
 import '../widgets/app_bottom_nav_bar.dart';
 import '../utils/platform_perangkat.dart';
@@ -11,6 +14,7 @@ const tabKasir = 0;
 const tabRiwayat = 1;
 const tabProduk = 2;
 const tabLaporan = 3;
+const tabLainnya = 4;
 
 /// Tab yang tidak boleh dilihat role ini. Izin belum termuat/belum login = tersembunyi (aman).
 Set<int> tabTersembunyi(Set<String> izin) => {
@@ -67,13 +71,87 @@ class AppShell extends ConsumerWidget {
       );
     }
 
+    // Ponsel: menu Lainnya pindah dari bar bawah ke laci samping (ikon ☰ di kiri atas atau geser dari tepi kiri),
+    // permintaan pengguna 2026-11-29. Peran yang tidak punya tab lain (mis. Gudang) tetap melihat Lainnya sebagai
+    // halaman utama tanpa bar bawah.
+    final adaTabLain = [tabKasir, tabRiwayat, tabProduk, tabLaporan].any((t) => !tersembunyi.contains(t));
+    if (!adaTabLain) return Scaffold(body: navigationShell);
+
     return Scaffold(
+      key: shellScaffoldKey,
+      drawer: Drawer(
+        key: const Key('shell.laciLainnya'),
+        width: math.min(360, MediaQuery.sizeOf(context).width * 0.88),
+        child: const _TutupSaatPindah(child: LainnyaPage()),
+      ),
       body: navigationShell,
       bottomNavigationBar: AppBottomNavBar(
         currentIndex: navigationShell.currentIndex,
-        tersembunyi: tersembunyi,
+        tersembunyi: {...tersembunyi, tabLainnya},
         onTap: pindahTab,
       ),
     );
   }
 }
+
+/// Kunci Scaffold shell ponsel, dipakai [TombolMenuShell] untuk membuka laci Lainnya dari AppBar halaman tab.
+final shellScaffoldKey = GlobalKey<ScaffoldState>();
+
+/// Ikon ☰ di AppBar halaman tab (Kasir, Riwayat, Produk, Laporan) untuk membuka laci menu Lainnya. Tidak tampil di
+/// layar lebar (menu samping sudah ada) maupun bila shell tidak memakai laci.
+class TombolMenuShell extends StatelessWidget {
+  const TombolMenuShell({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.sizeOf(context).width >= lebarMinimalDesktop) return const SizedBox.shrink();
+    return IconButton(
+      key: const Key('shell.bukaMenu'),
+      tooltip: 'Menu',
+      icon: const Icon(Icons.menu),
+      onPressed: () => shellScaffoldKey.currentState?.openDrawer(),
+    );
+  }
+}
+
+/// Menutup laci begitu salah satu menu membuka halaman lain, supaya saat kembali laci tidak masih terbuka.
+class _TutupSaatPindah extends StatefulWidget {
+  const _TutupSaatPindah({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_TutupSaatPindah> createState() => _TutupSaatPindahState();
+}
+
+class _TutupSaatPindahState extends State<_TutupSaatPindah> {
+  GoRouterDelegate? _delegate;
+
+  void _pindah() {
+    final scaffold = shellScaffoldKey.currentState;
+    if (scaffold != null && scaffold.isDrawerOpen) scaffold.closeDrawer();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final delegate = GoRouter.maybeOf(context)?.routerDelegate;
+    if (delegate != _delegate) {
+      _delegate?.removeListener(_pindah);
+      _delegate = delegate?..addListener(_pindah);
+    }
+  }
+
+  @override
+  void dispose() {
+    _delegate?.removeListener(_pindah);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+/// Untuk `AppBar.leading` di halaman tab: ikon ☰ di ponsel, null di layar lebar (tidak menyisakan ruang kosong).
+Widget? tombolMenuShell(BuildContext context) =>
+    MediaQuery.sizeOf(context).width >= lebarMinimalDesktop ? null : const TombolMenuShell();

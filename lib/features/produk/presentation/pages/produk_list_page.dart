@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/router/app_shell.dart';
 import '../../../../core/providers/session_provider.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../fitur/presentation/providers/feature_gate_provider.dart';
@@ -80,6 +81,7 @@ class _ProdukListPageState extends ConsumerState<ProdukListPage> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: tombolMenuShell(context),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,

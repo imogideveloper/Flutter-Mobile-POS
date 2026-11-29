@@ -14,6 +14,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'test_helpers.dart';
+
 class _FakeAuthSessionStoreNull extends AuthSessionStore {
   _FakeAuthSessionStoreNull() : super(const FlutterSecureStorage());
 
@@ -64,7 +66,7 @@ void main() {
     // Kasir tidak punya tab Produk (izin produk.kelola); shift dibuka lewat menu Lainnya.
     expect(find.text('Produk'), findsNothing);
     expect(find.text('Laporan'), findsNothing);
-    await tester.tap(find.text('Lainnya'));
+    await bukaLainnya(tester);
     await tester.pumpAndSettle();
     expect(find.text('Karyawan dan hak akses'), findsNothing);
     await tester.tap(find.text('Tutup shift'));

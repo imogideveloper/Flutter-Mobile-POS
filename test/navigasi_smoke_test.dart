@@ -22,11 +22,17 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    for (final tab in ['Riwayat', 'Produk', 'Laporan', 'Lainnya', 'Kasir']) {
+    for (final tab in ['Riwayat', 'Produk', 'Laporan', 'Kasir']) {
       await tester.tap(find.text(tab).first);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'tab $tab menampilkan error');
     }
+
+    // Lainnya kini laci samping (ikon menu), bukan tab bawah (permintaan 2026-11-29).
+    expect(find.text('Lainnya'), findsNothing, reason: 'tab Lainnya tidak lagi di bar bawah');
+    await bukaLainnya(tester);
+    expect(find.byKey(const Key('shell.laciLainnya')), findsOneWidget);
+    expect(tester.takeException(), isNull, reason: 'laci Lainnya menampilkan error');
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 1));

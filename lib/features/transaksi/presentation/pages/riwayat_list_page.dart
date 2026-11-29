@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/router/app_shell.dart';
 import '../../../../core/network/auth_session_store.dart';
 import '../../../../core/network/dio_backend_api.dart';
 import '../../../../core/providers/izin_provider.dart';
@@ -225,6 +226,7 @@ class _RiwayatListPageState extends ConsumerState<RiwayatListPage> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: tombolMenuShell(context),
         title: const Text('Riwayat'),
         actions: [
           Padding(

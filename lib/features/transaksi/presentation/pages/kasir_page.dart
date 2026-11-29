@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/router/app_shell.dart';
 import '../../../../core/providers/izin_provider.dart';
 import '../../../../core/providers/session_provider.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -47,6 +48,7 @@ class KasirPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
+        leading: tombolMenuShell(context),
         title: const Text('Kasir'),
         actions: [
           // F3.E.2 - badge jumlah pesanan tersimpan (open bill), SELALU

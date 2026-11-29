@@ -6,7 +6,7 @@ import 'package:apps_pos/core/providers/session_provider.dart';
 import 'package:apps_pos/core/providers/toko_profile_provider.dart';
 import 'package:apps_pos/features/transaksi/data/local/tables/metode_bayar_table.dart';
 import 'package:drift/drift.dart';
-import 'package:flutter/material.dart' show InputDecorator;
+import 'package:flutter/material.dart' show InputDecorator, Key;
 import 'package:flutter/rendering.dart' show RenderBox;
 import 'package:flutter/painting.dart' show Rect, Offset;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -120,4 +120,12 @@ void pastikanKolomBerjarak(WidgetTester tester, {double minimum = 8}) {
       }
     }
   }
+}
+
+/// Buka menu Lainnya. Di ponsel menu ini ada di laci samping (ikon ☰), bukan tab bawah (permintaan 2026-11-29).
+Future<void> bukaLainnya(WidgetTester tester) async {
+  // Layar lebar (>= 900 px) masih memakai menu samping berisi "Lainnya".
+  final tombol = find.byKey(const Key('shell.bukaMenu'));
+  await tester.tap(tombol.evaluate().isNotEmpty ? tombol.first : find.text('Lainnya').first);
+  await tester.pumpAndSettle();
 }

@@ -14,6 +14,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'test_helpers.dart';
+
 class _StoreNull extends AuthSessionStore {
   _StoreNull() : super(const FlutterSecureStorage());
 
@@ -58,7 +60,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Produk'), findsNothing);
-    await tester.tap(find.text('Lainnya'));
+    await bukaLainnya(tester);
     await tester.pumpAndSettle();
     expect(find.text('Keluar / ganti kasir'), findsOneWidget);
     expect(find.text('Keluar dari usaha'), findsNothing, reason: 'hanya Owner');

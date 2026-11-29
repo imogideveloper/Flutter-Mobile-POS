@@ -14,6 +14,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'test_helpers.dart';
+
 class _StoreNull extends AuthSessionStore {
   _StoreNull() : super(const FlutterSecureStorage());
 
@@ -57,7 +59,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Lainnya'));
+    await bukaLainnya(tester);
     await tester.pumpAndSettle();
     expect(find.text('Keluar dari usaha'), findsOneWidget);
 
@@ -105,7 +107,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Lainnya'));
+    await bukaLainnya(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kunci layar otomatis'));
     await tester.pumpAndSettle();

@@ -88,7 +88,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(ProviderScope(overrides: overridesSudahLogin(db), child: const AppsPosApp()));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Lainnya'));
+    await tester.tap(find.text('Lainnya')); // layar 900 px = tampilan lebar: Lainnya masih di menu samping
     await tester.pumpAndSettle();
   }
 

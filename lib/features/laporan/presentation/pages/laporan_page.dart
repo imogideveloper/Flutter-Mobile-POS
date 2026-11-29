@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../transaksi/presentation/providers/transaksi_providers.dart' show namaMetodeBayarProvider;
+import '../../../../core/router/app_shell.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -78,7 +79,7 @@ class LaporanPage extends ConsumerWidget {
     final rentangCustom = ref.watch(rentangCustomLaporanProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Laporan')),
+      appBar: AppBar(leading: tombolMenuShell(context), title: const Text('Laporan')),
       body: Column(
         children: [
           Padding(

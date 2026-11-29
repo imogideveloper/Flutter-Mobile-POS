@@ -19,7 +19,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // App mendarat di tab Kasir (default) - menu Shift ada di tab Lainnya (grup Penjualan).
-    await tester.tap(find.text('Lainnya'));
+    await bukaLainnya(tester);
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Tutup shift'));
