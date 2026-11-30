@@ -688,7 +688,7 @@ class _KartuTren extends StatelessWidget {
     final tengah = data.length ~/ 2;
     final awal = data.take(tengah).fold<int>(0, (a, d) => a + d.total);
     final akhir = data.skip(data.length - tengah).fold<int>(0, (a, d) => a + d.total);
-    final String? perubahan = awal <= 0 ? null : '${akhir >= awal ? '+' : ''}${((akhir - awal) / awal * 100).round()}%';
+    final String? perubahan = kalimatTren(awal: awal, akhir: akhir, hariParuh: tengah);
     final naik = akhir >= awal;
     final formatTanggal = DateFormat('d/M');
 
@@ -703,10 +703,11 @@ class _KartuTren extends StatelessWidget {
               Text('Tren penjualan', style: AppTypography.bodyEmphasis),
               if (perubahan != null)
                 Text(
-                  '$perubahan vs paruh awal',
+                  perubahan,
                   key: const Key('laporan.tren.perubahan'),
                   style: AppTypography.secondary.copyWith(
-                    color: naik ? AppColors.primaryDark : AppColors.dangerText,
+                    // Turun atau sepi memakai warna peringatan (kuning), bukan merah, supaya tidak terkesan bahaya.
+                    color: naik ? const Color(0xFF0F6E56) : AppColors.warningTextStrong,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -831,4 +832,14 @@ Color _warnaPerubahan(TrenItemLaporan t) {
   final p = t.perubahanPersen;
   if (p == null || p.round() == 0) return AppColors.textSecondary;
   return p > 0 ? AppColors.primaryDark : AppColors.dangerText;
+}
+
+/// Kalimat ramah untuk perbandingan paruh akhir dengan paruh awal periode (dulu "-100% vs paruh awal" yang terdengar
+/// menakutkan saat beberapa hari terakhir kebetulan sepi). Null bila paruh awal tanpa penjualan.
+String? kalimatTren({required int awal, required int akhir, required int hariParuh}) {
+  if (awal <= 0) return null;
+  if (akhir <= 0) return 'Sepi $hariParuh hari terakhir';
+  final persen = ((akhir - awal) / awal * 100).round();
+  if (persen == 0) return 'Stabil';
+  return persen > 0 ? 'Naik $persen% belakangan ini' : 'Turun ${-persen}% belakangan ini';
 }
