@@ -69,7 +69,7 @@ void main() {
     await bukaLainnya(tester);
     await tester.pumpAndSettle();
     expect(find.text('Karyawan dan hak akses'), findsNothing);
-    await tester.tap(find.text('Tutup shift'));
+    await tester.tap(find.text('Tutup shift').first); // juga ada di pintasan "Sering dipakai"
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Buka Shift'));

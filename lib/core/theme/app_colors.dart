@@ -1,27 +1,35 @@
 import 'package:flutter/material.dart';
 
-/// Token warna resmi, diekstrak dari mockup "Desain App Kasir POS" (16 layar
-/// referensi). Jangan tambah warna baru di luar sini - semua widget harus
+/// Token warna resmi. Sejak 2026-11-30 mengikuti logo aplikasi (dongker, motif lingkaran bertitik) sesuai
+/// rancangan tema yang disetujui pengguna; sebelumnya teal dari mockup "Desain App Kasir POS". Jangan tambah warna baru di luar sini - semua widget harus
 /// memakai token ini supaya tampilan konsisten lintas layar.
 abstract final class AppColors {
   // Latar & permukaan
-  static const bg = Color(0xFFF4F6F3);
+  static const bg = Color(0xFFF6F7F9);
   static const surface = Color(0xFFFFFFFF);
 
   // Teks
-  static const textPrimary = Color(0xFF17201C);
-  static const textSecondary = Color(0xFF5F6B66);
-  static const textTertiary = Color(0xFF9FB1A9);
+  static const textPrimary = Color(0xFF0F1A2E);
+  static const textSecondary = Color(0xFF5B6478);
+  static const textTertiary = Color(0xFF9AA3B5);
 
   // Border
-  static const borderDefault = Color(0xFFE3E8E4);
-  static const borderStrong = Color(0xFFCFD8D3);
+  static const borderDefault = Color(0xFFE3E7EE);
+  static const borderStrong = Color(0xFFCDD4E0);
 
-  // Primary (teal) - tombol utama, link, tab aktif
-  static const primary = Color(0xFF0F6E58);
-  static const primaryDark = Color(0xFF0A5443);
-  static const primaryTint = Color(0xFFE3F1EC);
-  static const primaryTintBorder = Color(0xFFB8DCCF);
+  // Primary (dongker logo) - header, tombol utama, link, tab aktif
+  static const primary = Color(0xFF061A40);
+  static const primaryDark = Color(0xFF0A2152);
+  static const primaryTint = Color(0xFFE8EEF8);
+  static const primaryTintBorder = Color(0xFFC9D6EE);
+
+  // Biru lebih terang di atas dongker (keadaan ditekan, kotak di header) dan teks sekunder di header dongker
+  static const primaryLight = Color(0xFF1E3A7B);
+  static const onPrimaryMuted = Color(0xFFB5C6E6);
+
+  // Aksen emas - satu-satunya warna hangat: tombol Bayar, lencana paket
+  static const accentGold = Color(0xFFF2A93B);
+  static const onAccentGold = Color(0xFF412402);
 
   // Warning/amber - badge paket, stok menipis, sync pending
   static const warningBg = Color(0xFFFDF0E1);

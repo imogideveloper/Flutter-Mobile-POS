@@ -22,7 +22,7 @@ void main() {
     await bukaLainnya(tester);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Tutup shift'));
+    await tester.tap(find.text('Tutup shift').first); // juga ada di pintasan "Sering dipakai"
     await tester.pumpAndSettle();
 
     expect(find.text('Tidak ada shift terbuka di outlet ini'), findsOneWidget);

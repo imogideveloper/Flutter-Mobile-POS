@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
@@ -16,8 +17,8 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_toast.dart';
-import '../../../../core/widgets/avatar_initial.dart';
 import '../../../../core/widgets/fitur_terkunci.dart';
+import '../../../../core/widgets/logo_aplikasi.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/settings_menu_row.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
@@ -130,13 +131,6 @@ class LainnyaPage extends ConsumerWidget {
       if (roleSaatIni != null) roleSaatIni.nama,
       'Outlet Pusat',
     ].join(' · ');
-    final inisialToko = namaToko
-        .split(' ')
-        .where((w) => w.isNotEmpty)
-        .map((w) => w[0])
-        .take(2)
-        .join()
-        .toUpperCase();
 
     final jumlahBelumSync = belumSyncAsync.value ?? 0;
     final jumlahPelanggan = pelangganAsync.value?.length ?? 0;
@@ -148,12 +142,17 @@ class LainnyaPage extends ConsumerWidget {
     // Menu yang bukan hak role disembunyikan (kasir tidak melihat Pengguna/Pengaturan/Stok).
     // Selama izin belum termuat, semua menu terbatas disembunyikan (aman secara bawaan).
     final izinSaya = ref.watch(izinSayaProvider).value ?? const <String>{};
+    final kataCari = ref.watch(_kataCariMenuProvider);
     Widget bila(String kodeIzin, Widget row) =>
         izinSaya.contains(kodeIzin) ? row : const SizedBox.shrink();
 
     // Satu grup menu (judul + kartu). Grup yang semua barisnya disembunyikan izin tidak digambar sama sekali,
     // supaya peran terbatas tidak melihat judul dengan kartu kosong.
     List<Widget> grup(String judul, List<Widget> baris) {
+      // Kolom "Cari menu" (tema 2026-11-30): baris yang labelnya tidak cocok disembunyikan.
+      if (kataCari.isNotEmpty) {
+        baris = [for (final w in baris) _cocokCari(w, kataCari) ? w : const SizedBox.shrink()];
+      }
       final tampak = baris.where((w) => !(w is SizedBox && w.width == 0 && w.height == 0));
       if (tampak.isEmpty) return const [];
       return [
@@ -163,91 +162,165 @@ class LainnyaPage extends ConsumerWidget {
       ];
     }
 
+    final paket = ref.watch(featureGateProvider).value?.paket;
+    final pintasan = <_Pintasan>[
+      if (izinSaya.contains('shift.buka_tutup')) const _Pintasan('Tutup shift', Icons.lock_clock_outlined, '/shift'),
+      if (izinSaya.contains('laporan.lihat'))
+        const _Pintasan('Laporan keuangan', Icons.account_balance_outlined, '/laporan-keuangan'),
+      if (izinSaya.contains('pelanggan.kelola')) const _Pintasan('Pelanggan', Icons.people_alt_outlined, '/pelanggan'),
+      if (izinSaya.contains('stok.kelola')) const _Pintasan('Stok', Icons.inventory_2_outlined, '/stok'),
+    ];
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Lainnya')),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.xl),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AppCard(
-              child: Row(
+            // Kepala dongker berlogo (tema 2026-11-30): logo, usaha, peran, paket, dan status sinkron.
+            Container(
+              key: const Key('lainnya.kepala'),
+              color: AppColors.primary,
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.xl,
+                MediaQuery.paddingOf(context).top + AppSpacing.lg,
+                AppSpacing.xl,
+                AppSpacing.lg,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  AvatarInitial(
-                    text: inisialToko.isEmpty ? '?' : inisialToko,
-                    background: AppColors.brownBg,
-                    foreground: AppColors.brownText,
-                    size: 48,
+                  Row(
+                    children: [
+                      const LogoAplikasi(ukuran: 44, warna: AppColors.surface),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              namaToko,
+                              style: AppTypography.cardTitle.copyWith(color: AppColors.surface),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              subtitlProfil,
+                              style: AppTypography.secondary.copyWith(color: AppColors.onPrimaryMuted),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                      // Nama paket sungguhan dari cache sync (bukan tulisan tetap); disembunyikan bila belum pernah sync.
+                      if (paket != null && paket.trim().isNotEmpty)
+                        Container(
+                          key: const Key('lainnya.lencanaPaket'),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: AppColors.accentGold,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            paket,
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.onAccentGold),
+                          ),
+                        ),
+                    ],
                   ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  const SizedBox(height: AppSpacing.md),
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.xs, AppSpacing.xs),
+                    decoration: BoxDecoration(color: AppColors.primaryLight, borderRadius: BorderRadius.circular(12)),
+                    child: Row(
                       children: [
-                        Text(namaToko, style: AppTypography.cardTitle),
-                        Text(subtitlProfil, style: AppTypography.secondary),
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: jumlahBelumSync == 0 ? AppColors.accentGreenSoft : AppColors.accentGold,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Text(
+                            jumlahBelumSync == 0
+                                ? 'Semua transaksi tersinkron'
+                                : '$jumlahBelumSync transaksi menunggu sync',
+                            style: AppTypography.secondary.copyWith(color: AppColors.surface),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => _sinkronManual(context, ref),
+                          style: TextButton.styleFrom(foregroundColor: AppColors.surface),
+                          child: const Text('Sync'),
+                        ),
                       ],
                     ),
                   ),
-                  // Nama paket sungguhan dari cache sync (bukan tulisan tetap); disembunyikan bila belum pernah sync.
-                  if (ref.watch(featureGateProvider).value?.paket case final paket? when paket.trim().isNotEmpty)
-                    Container(
-                      key: const Key('lainnya.lencanaPaket'),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryTint,
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.xl),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Kolom cari menu (tema 2026-11-30): menyaring baris menu menurut label.
+                  TextField(
+                    key: const Key('lainnya.cariMenu'),
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.search, size: 20),
+                      hintText: 'Cari menu',
+                      isDense: true,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(999)),
+                      enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        paket,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primaryDark,
-                        ),
+                        borderSide: const BorderSide(color: AppColors.borderDefault),
                       ),
                     ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            AppCard(
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.sync,
-                    color: AppColors.warningTextStrong,
-                    size: 20,
+                    onChanged: (v) => ref.read(_kataCariMenuProvider.notifier).state = v.trim().toLowerCase(),
                   ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  if (kataCari.isEmpty && pintasan.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.lg),
+                    const SectionHeader(label: 'Sering dipakai'),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start, // label dua baris tidak menggeser ikon
                       children: [
-                        Text(
-                          jumlahBelumSync == 0
-                              ? 'Semua transaksi tersinkron'
-                              : '$jumlahBelumSync transaksi menunggu sync',
-                          style: AppTypography.bodyEmphasis,
-                        ),
-                        Text(
-                          'Ketuk Sync utk kirim/ambil data terbaru',
-                          style: AppTypography.secondary,
-                        ),
+                        for (final p in pintasan)
+                          Expanded(
+                            child: InkWell(
+                              key: Key('lainnya.pintasan.${p.rute}'),
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: () => context.push(p.rute),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                                child: Column(
+                                  children: [
+                                    Container(
+                                      width: 44,
+                                      height: 44,
+                                      decoration:
+                                          const BoxDecoration(color: AppColors.primaryTint, shape: BoxShape.circle),
+                                      child: Icon(p.ikon, color: AppColors.primary, size: 22),
+                                    ),
+                                    const SizedBox(height: AppSpacing.xs),
+                                    Text(
+                                      p.label,
+                                      textAlign: TextAlign.center,
+                                      maxLines: 2,
+                                      style: AppTypography.secondary.copyWith(fontSize: 11, color: AppColors.primaryLight),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
                       ],
                     ),
-                  ),
-                  OutlinedButton(
-                    onPressed: () => _sinkronManual(context, ref),
-                    child: const Text('Sync'),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
+                  ],
+                  const SizedBox(height: AppSpacing.lg),
             ...grup('Penjualan', [
                   bila(
                     'shift.buka_tutup',
@@ -734,9 +807,33 @@ class LainnyaPage extends ConsumerWidget {
                       showDivider: false,
                     ),
             ]),
+                ],
+              ),
+            ),
           ],
         ),
       ),
     );
   }
+}
+
+/// Teks pencarian menu di laci Lainnya; dikosongkan setiap laci/halaman dibuka ulang.
+final _kataCariMenuProvider = StateProvider.autoDispose<String>((ref) => '');
+
+/// Pintasan "Sering dipakai" di kepala menu Lainnya.
+class _Pintasan {
+  const _Pintasan(this.label, this.ikon, this.rute);
+  final String label;
+  final IconData ikon;
+  final String rute;
+}
+
+/// Baris menu cocok dengan kata cari bila labelnya memuat kata itu (tidak peka huruf besar/kecil).
+bool _cocokCari(Widget w, String kataCari) {
+  String? label(Widget w) => switch (w) {
+        SettingsMenuRow(:final label) => label,
+        FiturTerkunci(:final child) => label(child),
+        _ => null,
+      };
+  return label(w)?.toLowerCase().contains(kataCari) ?? false;
 }

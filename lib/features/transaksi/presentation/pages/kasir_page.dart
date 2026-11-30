@@ -49,7 +49,30 @@ class KasirPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         leading: tombolMenuShell(context),
-        title: const Text('Kasir'),
+        // Status shift di bawah judul (tema 2026-11-30): kasir langsung tahu shift-nya aktif.
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Kasir'),
+            if (shiftAktif.value case final shift?)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 7,
+                    height: 7,
+                    decoration: const BoxDecoration(color: AppColors.accentGreenSoft, shape: BoxShape.circle),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Shift dibuka ${DateFormat('HH.mm').format(DateTime.fromMillisecondsSinceEpoch(shift.dibukaPada))}',
+                    style: AppTypography.secondary.copyWith(color: AppColors.onPrimaryMuted, fontSize: 11),
+                  ),
+                ],
+              ),
+          ],
+        ),
         actions: [
           // F3.E.2 - badge jumlah pesanan tersimpan (open bill), SELALU
           // ditampilkan (tidak digate fitur apa pun - cuma pemilihan meja
@@ -58,7 +81,8 @@ class KasirPage extends ConsumerWidget {
             key: const Key('kasirForm.pesananTersimpan'),
             onPressed: () => context.push('/kasir/pesanan-tersimpan'),
             icon: Badge(
-              label: Text('$jumlahPesananTersimpan'),
+              label: Text('$jumlahPesananTersimpan', style: const TextStyle(color: AppColors.onAccentGold)),
+              backgroundColor: AppColors.accentGold,
               isLabelVisible: jumlahPesananTersimpan > 0,
               child: const Icon(Icons.bookmark_border),
             ),
@@ -298,13 +322,23 @@ class _KasirGridState extends ConsumerState<_KasirGrid> {
                 ),
           orElse: () => const SizedBox.shrink(),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, AppSpacing.sm),
+        // Kolom cari menyatu dengan header dongker (tema 2026-11-30): pil putih di atas dongker.
+        Container(
+          color: AppColors.primary,
+          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.md),
           child: TextField(
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.search, size: 20),
               hintText: 'Cari produk atau SKU',
               isDense: true,
+              filled: true,
+              fillColor: AppColors.surface,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide.none),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide.none),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(999),
+                borderSide: const BorderSide(color: AppColors.accentGold, width: 1.5),
+              ),
               suffixIcon: IconButton(
                 icon: const Icon(Icons.qr_code_scanner),
                 tooltip: 'Scan barcode',
@@ -388,7 +422,7 @@ class _KasirGridState extends ConsumerState<_KasirGrid> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.md),
             child: Material(
-              color: keranjang.isEmpty ? AppColors.borderStrong : AppColors.primary,
+              color: keranjang.isEmpty ? AppColors.primary.withValues(alpha: 0.45) : AppColors.primary,
               borderRadius: BorderRadius.circular(16),
               child: InkWell(
                 borderRadius: BorderRadius.circular(16),
@@ -440,20 +474,32 @@ class _KasirGridState extends ConsumerState<_KasirGrid> {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Lihat keranjang',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 14,
+                      // Pil emas: satu-satunya aksen hangat, tombol paling menonjol di layar (tema 2026-11-30).
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: keranjang.isEmpty ? Colors.white24 : AppColors.accentGold,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Lihat keranjang',
+                              style: TextStyle(
+                                color: keranjang.isEmpty ? Colors.white : AppColors.onAccentGold,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 14,
+                              ),
                             ),
-                          ),
-                          SizedBox(width: 6),
-                          Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 18),
-                        ],
+                            const SizedBox(width: 6),
+                            Icon(
+                              Icons.arrow_forward_rounded,
+                              color: keranjang.isEmpty ? Colors.white : AppColors.onAccentGold,
+                              size: 18,
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -501,6 +547,13 @@ class _ProdukGridTile extends StatelessWidget {
       }
     }
 
+    final habis = produk.lacakStok && (jumlah == null || jumlah <= 0);
+    final String? lencana = !produk.lacakStok
+        ? null
+        : habis
+            ? 'Habis'
+            : (stok!.stokMenipis ? stokLabel : null);
+
     return Material(
       color: AppColors.surface,
       borderRadius: BorderRadius.circular(14),
@@ -527,9 +580,37 @@ class _ProdukGridTile extends StatelessWidget {
                 children: [
                   AspectRatio(
                     aspectRatio: 1, // foto persegi 1:1 (permintaan lead 2026-11-26)
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: _FotoProduk(produk: produk),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          // Produk habis tampil redup supaya tidak terpilih tanpa sengaja.
+                          child: Opacity(opacity: habis ? 0.45 : 1, child: _FotoProduk(produk: produk)),
+                        ),
+                        // Lencana stok di pojok foto (tema 2026-11-30): kuning menipis, merah habis.
+                        if (lencana != null)
+                          Positioned(
+                            top: 6,
+                            left: 6,
+                            child: Container(
+                              key: Key('kasir.lencanaStok.${produk.id}'),
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: habis ? AppColors.dangerBg : AppColors.warningBg,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                lencana,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  color: habis ? AppColors.dangerTextStrong : AppColors.warningTextStrong,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xs),
@@ -539,8 +620,12 @@ class _ProdukGridTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.bodyEmphasis.copyWith(fontSize: 13),
                   ),
-                  Text(_formatRupiah.format(produk.hargaJual), style: AppTypography.moneyAmount),
-                  if (stokLabel.isNotEmpty)
+                  Text(
+                    _formatRupiah.format(produk.hargaJual),
+                    style: AppTypography.moneyAmount.copyWith(color: habis ? AppColors.textTertiary : AppColors.primary),
+                  ),
+                  // Stok normal tetap tertulis kecil; menipis dan habis sudah tampil sebagai lencana di foto.
+                  if (stokLabel.isNotEmpty && lencana == null)
                     Text(
                       stokLabel,
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: stokColor),
@@ -575,11 +660,20 @@ class _ProdukGridTile extends StatelessWidget {
 /// punya foto sungguhan, sama prinsip visual dgn avatar berwarna di layar
 /// lain.
 const _paletteFotoProduk = [
-  (AppColors.brownBg, AppColors.brownText),
-  (AppColors.primaryTint, AppColors.primaryDark),
+  // Tema 2026-11-30: nuansa biru dongker logo, tidak lagi coklat/hijau.
+  (AppColors.primaryTint, AppColors.primary),
+  (Color(0xFFDCE6F6), AppColors.primary),
   (AppColors.indigoBg, AppColors.indigoText),
-  (AppColors.warningBgAlt, AppColors.warningTextStrong),
 ];
+
+/// Inisial nama produk untuk kartu tanpa foto: dua huruf awal kata pertama dan kedua ("Kopi Susu" -> "KS"), atau
+/// dua huruf pertama bila satu kata ("Croissant" -> "CR").
+String inisialProduk(String nama) {
+  final kata = nama.trim().split(RegExp(r'\s+')).where((k) => k.isNotEmpty).toList();
+  if (kata.isEmpty) return '?';
+  if (kata.length == 1) return kata.first.substring(0, kata.first.length < 2 ? 1 : 2).toUpperCase();
+  return (kata[0][0] + kata[1][0]).toUpperCase();
+}
 
 /// Foto produk di tile Kasir - pakai foto sungguhan ([Produk.gambarUrl],
 /// diisi dari image_picker di form produk) kalau ada, fallback ikon di atas
@@ -613,10 +707,17 @@ class _FotoProduk extends StatelessWidget {
 
   Widget _placeholder() {
     final (bg, fg) = _paletteFotoProduk[produk.id.hashCode.abs() % _paletteFotoProduk.length];
+    // Inisial besar menggantikan ikon kardus kecil (tema 2026-11-30). Ukuran huruf dihitung dari kotak sebenarnya
+    // (LayoutBuilder), bukan angka tetap, supaya tidak mengulang bug lama huruf raksasa yang terpotong.
     return Container(
       color: bg,
       alignment: Alignment.center,
-      child: Icon(Icons.inventory_2_outlined, color: fg, size: 26),
+      child: LayoutBuilder(
+        builder: (context, batas) => Text(
+          inisialProduk(produk.nama),
+          style: TextStyle(color: fg, fontSize: batas.maxWidth * 0.3, fontWeight: FontWeight.w600, letterSpacing: 1),
+        ),
+      ),
     );
   }
 }

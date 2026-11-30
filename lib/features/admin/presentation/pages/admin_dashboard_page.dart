@@ -40,7 +40,7 @@ class AdminDashboardPage extends ConsumerWidget {
             Center(
               child: Padding(
                 padding: const EdgeInsets.only(right: AppSpacing.sm),
-                child: Text(sesi.nama, style: AppTypography.secondary),
+                child: Text(sesi.nama, style: AppTypography.secondary.copyWith(color: AppColors.onPrimaryMuted)),
               ),
             ),
             IconButton(

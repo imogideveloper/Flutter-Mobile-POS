@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
 import 'app_colors.dart';
 import 'app_spacing.dart';
@@ -27,14 +28,17 @@ abstract final class AppTheme {
         bodyMedium: AppTypography.body,
         bodySmall: AppTypography.secondary,
       ),
+      // Header dongker logo dengan teks dan ikon putih (tema 2026-11-30).
       appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: AppColors.primary,
+        foregroundColor: AppColors.surface,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: AppTypography.headerTitle,
-        iconTheme: const IconThemeData(color: AppColors.textPrimary),
+        titleTextStyle: AppTypography.headerTitle.copyWith(color: AppColors.surface),
+        iconTheme: const IconThemeData(color: AppColors.surface),
+        actionsIconTheme: const IconThemeData(color: AppColors.surface),
+        systemOverlayStyle: SystemUiOverlayStyle.light,
       ),
       cardTheme: CardThemeData(
         color: AppColors.surface,
@@ -110,11 +114,11 @@ abstract final class AppTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.surface,
-        selectedColor: AppColors.primaryTint,
-        checkmarkColor: AppColors.primary,
+        selectedColor: AppColors.primary, // tema 2026-11-30: pil dongker penuh saat dipilih
+        checkmarkColor: AppColors.surface,
         side: const BorderSide(color: AppColors.borderStrong),
         labelStyle: AppTypography.bodyEmphasis.copyWith(fontSize: 13),
-        secondaryLabelStyle: AppTypography.bodyEmphasis.copyWith(fontSize: 13, color: AppColors.primaryDark),
+        secondaryLabelStyle: AppTypography.bodyEmphasis.copyWith(fontSize: 13, color: AppColors.surface),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
         showCheckmark: false,
       ),

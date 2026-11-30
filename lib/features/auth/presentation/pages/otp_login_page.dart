@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/widgets/logo_aplikasi.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/network/auth_session_store.dart';
 import '../../../../core/network/auto_sync.dart';
@@ -15,7 +16,6 @@ import '../../../../core/network/dio_backend_api.dart';
 import '../../../../core/providers/device_pairing_provider.dart';
 import '../../../../core/providers/session_provider.dart';
 import '../../../../core/providers/toko_profile_provider.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -412,20 +412,8 @@ class _OtpLoginPageState extends ConsumerState<OtpLoginPage> {
                     )
                   else
                     const SizedBox(height: AppSpacing.xl),
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    alignment: Alignment.center,
-                    child: const Icon(
-                      Icons.point_of_sale_outlined,
-                      color: Colors.white,
-                      size: 22,
-                    ),
-                  ),
+                  // Logo aplikasi (tema 2026-11-30), menggantikan ikon mesin kasir.
+                  const LogoAplikasi(ukuran: 56),
                   const SizedBox(height: AppSpacing.xxl),
                   Text(
                     tahapOtp
