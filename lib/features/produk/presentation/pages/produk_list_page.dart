@@ -94,6 +94,7 @@ class _ProdukListPageState extends ConsumerState<ProdukListPage> {
         actions: [
           TextButton(
             onPressed: () => context.push('/stok'),
+            style: TextButton.styleFrom(foregroundColor: AppColors.surface), // di atas header dongker
             child: const Text('Kelola stok'),
           ),
           // Pintasan yang berhubungan dengan produk. Shift, pajak, pengguna, dan keluar ada di tab Lainnya.

@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.imogi" "\0"
-            VALUE "FileDescription", "IMOGI POS" "\0"
+            VALUE "FileDescription", "imogi POS" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "apps_pos" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.imogi. All rights reserved." "\0"
             VALUE "OriginalFilename", "apps_pos.exe" "\0"
-            VALUE "ProductName", "IMOGI POS" "\0"
+            VALUE "ProductName", "imogi POS" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

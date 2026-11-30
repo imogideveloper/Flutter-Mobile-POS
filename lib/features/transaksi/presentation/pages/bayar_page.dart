@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/theme/gaya_tombol.dart';
 import '../../../../core/providers/izin_provider.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/providers/session_provider.dart';
@@ -239,7 +240,25 @@ class _BayarPageState extends ConsumerState<BayarPage> {
     final metodeAsync = ref.watch(metodeBayarAktifProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Pembayaran')),
+      // Total tagihan besar di pita dongker bawah judul (tema 2026-11-30).
+      appBar: AppBar(
+        title: const Text('Pembayaran'),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(72),
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+            child: Column(
+              children: [
+                Text('Total tagihan', style: AppTypography.secondary.copyWith(color: AppColors.onPrimaryMuted)),
+                Text(
+                  _formatRupiah.format(total),
+                  style: AppTypography.headerTitle.copyWith(fontSize: 32, color: AppColors.surface),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
       body: metodeAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stackTrace) => Center(child: Text('Gagal memuat metode bayar: $error')),
@@ -268,18 +287,6 @@ class _BayarPageState extends ConsumerState<BayarPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Center(
-                    child: Column(
-                      children: [
-                        Text('Total tagihan', style: AppTypography.secondary),
-                        Text(
-                          _formatRupiah.format(total),
-                          style: AppTypography.headerTitle.copyWith(fontSize: 36),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xl),
                   if (daftar.isEmpty)
                     Text(
                       'Belum ada metode pembayaran - atur dulu di Lainnya > Metode pembayaran.',
@@ -420,17 +427,22 @@ class _BayarPageState extends ConsumerState<BayarPage> {
                       ],
                     ),
                     const SizedBox(height: AppSpacing.lg),
-                    AppCard(
+                    // Kembalian di kotak hijau yang mencolok (tema 2026-11-30).
+                    Container(
+                      key: const Key('bayarForm.kotakKembalian'),
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE1F5EE),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFF9FE1CB)),
+                      ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Kembalian', style: AppTypography.bodyEmphasis),
+                          Text('Kembalian', style: AppTypography.bodyEmphasis.copyWith(color: const Color(0xFF085041))),
                           Text(
                             kembalian == null || kembalian < 0 ? '-' : _formatRupiah.format(kembalian),
-                            style: AppTypography.headerTitle.copyWith(
-                              fontSize: 22,
-                              color: AppColors.primaryDark,
-                            ),
+                            style: AppTypography.headerTitle.copyWith(fontSize: 24, color: const Color(0xFF085041)),
                           ),
                         ],
                       ),
@@ -516,6 +528,7 @@ class _BayarPageState extends ConsumerState<BayarPage> {
                     height: 54,
                     child: FilledButton(
                       key: const Key('bayarForm.selesaikan'),
+                      style: tombolEmas,
                       onPressed: _menyimpan ? null : () => _bayar(total, daftar),
                       child: Text(_menyimpan ? 'Memproses...' : 'Selesaikan pembayaran'),
                     ),
@@ -670,7 +683,8 @@ class _MetodeTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? AppColors.primaryTint : AppColors.surface,
+      // Metode terpilih: dongker penuh dengan ikon dan teks putih (tema 2026-11-30).
+      color: selected ? AppColors.primary : AppColors.surface,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -691,7 +705,7 @@ class _MetodeTile extends StatelessWidget {
               Icon(
                 icon,
                 size: 22,
-                color: selected ? AppColors.primaryDark : AppColors.textPrimary,
+                color: selected ? AppColors.surface : AppColors.textPrimary,
               ),
               const SizedBox(height: 6),
               Text(
@@ -700,7 +714,7 @@ class _MetodeTile extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: selected ? AppColors.primaryDark : AppColors.textPrimary,
+                  color: selected ? AppColors.surface : AppColors.textPrimary,
                 ),
               ),
             ],

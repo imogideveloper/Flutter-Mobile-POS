@@ -32,7 +32,7 @@ class AppsPosApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
-      title: 'Apps POS',
+      title: 'imogi POS',
       theme: AppTheme.light,
       routerConfig: ref.watch(appRouterProvider),
       // Builder (bukan langsung di MaterialApp) supaya context di sini

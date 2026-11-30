@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/theme/gaya_tombol.dart';
 import '../../../../core/providers/session_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -31,6 +32,7 @@ import '../../../dapur/presentation/providers/antrean_providers.dart';
 import '../../../promo/presentation/providers/pajak_providers.dart';
 import '../../../shift/presentation/providers/shift_providers.dart';
 import '../providers/status_pesanan_providers.dart';
+import 'kasir_page.dart' show inisialProduk;
 import '../widgets/diskon_item_sheet.dart';
 import '../providers/harga_keranjang_provider.dart';
 import '../providers/keranjang_provider.dart';
@@ -169,6 +171,7 @@ class KeranjangPage extends ConsumerWidget {
             TextButton(
               key: const Key('keranjangForm.simpanPesanan'),
               onPressed: () => _simpanPesanan(context, ref),
+              style: TextButton.styleFrom(foregroundColor: AppColors.surface), // di atas header dongker
               child: const Text('Simpan pesanan'),
             ),
         ],
@@ -176,35 +179,56 @@ class KeranjangPage extends ConsumerWidget {
       body: keranjang.isEmpty
           ? const Center(child: Text('Keranjang kosong'))
           : ListView(
-              padding: const EdgeInsets.all(AppSpacing.xl),
+              padding: const EdgeInsets.only(bottom: AppSpacing.xl),
               children: [
-                AppCard(
-                  onTap: () => _pilihPelanggan(context, ref),
-                  child: Row(
-                    children: [
-                      AvatarInitial.fromName(pelanggan?.nama ?? '?'),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                // Kartu pelanggan di pita dongker menyambung header (tema 2026-11-30).
+                Container(
+                  color: AppColors.primary,
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.md),
+                  child: Material(
+                    color: AppColors.primaryLight,
+                    borderRadius: BorderRadius.circular(12),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => _pilihPelanggan(context, ref),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+                        child: Row(
                           children: [
-                            Text(
-                              pelanggan?.nama ?? 'Tanpa pelanggan',
-                              style: AppTypography.bodyEmphasis,
+                            AvatarInitial.fromName(pelanggan?.nama ?? '?'),
+                            const SizedBox(width: AppSpacing.md),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    pelanggan?.nama ?? 'Tanpa pelanggan',
+                                    style: AppTypography.bodyEmphasis.copyWith(color: AppColors.surface),
+                                  ),
+                                  if (pelanggan != null)
+                                    Text(
+                                      'Member · ${pelanggan.poin} poin',
+                                      style: AppTypography.secondary.copyWith(color: AppColors.onPrimaryMuted),
+                                    ),
+                                ],
+                              ),
                             ),
-                            if (pelanggan != null)
-                              Text('Member · ${pelanggan.poin} poin', style: AppTypography.secondary),
+                            Text(
+                              pelanggan == null ? 'Pilih' : 'Ganti',
+                              style: AppTypography.bodyEmphasis.copyWith(color: AppColors.accentGold),
+                            ),
                           ],
                         ),
                       ),
-                      Text(
-                        pelanggan == null ? 'Pilih' : 'Ganti',
-                        style: AppTypography.bodyEmphasis.copyWith(color: AppColors.primary),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
                 AppCard(
                   padding: EdgeInsets.zero,
                   child: Column(
@@ -299,6 +323,9 @@ class KeranjangPage extends ConsumerWidget {
                     ],
                   ),
                 ),
+                    ],
+                  ),
+                ),
               ],
             ),
       bottomNavigationBar: keranjang.isEmpty
@@ -317,6 +344,7 @@ class KeranjangPage extends ConsumerWidget {
                         child: OutlinedButton(
                           key: const Key('keranjangForm.terimaOrder'),
                           onPressed: () => _terimaOrder(context, ref),
+                          style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
                           child: const Text('Terima Order (bayar nanti)'),
                         ),
                       ),
@@ -325,8 +353,10 @@ class KeranjangPage extends ConsumerWidget {
                     SizedBox(
                       width: double.infinity,
                       height: 54,
+                      // Tombol emas: aksi utama layar (tema 2026-11-30).
                       child: FilledButton(
                         onPressed: () => context.push('/kasir/bayar'),
+                        style: tombolEmas,
                         child: Text('Bayar ${_formatRupiah.format(total)}'),
                       ),
                     ),
@@ -522,7 +552,20 @@ class _ItemRow extends StatelessWidget {
           ? const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.borderDefault)))
           : null,
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Kotak inisial seperti kartu di Kasir (tema 2026-11-30).
+          Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(10)),
+            child: Text(
+              inisialProduk(item.namaProduk),
+              style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700, fontSize: 14),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -636,15 +679,15 @@ class _ChipButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: selected ? AppColors.primaryTint : AppColors.surface,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(999),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(999),
         onTap: onTap,
         child: Container(
-          height: 48,
+          height: 44,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(999),
             border: Border.all(color: selected ? AppColors.primaryTintBorder : AppColors.borderDefault),
           ),
           child: Row(

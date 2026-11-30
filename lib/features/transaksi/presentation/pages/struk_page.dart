@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/theme/gaya_tombol.dart';
+import '../../../../core/widgets/logo_aplikasi.dart';
 import '../../../../core/providers/session_provider.dart';
 import '../../../../core/providers/toko_profile_provider.dart';
 import '../../../../core/printer/pengaturan_printer_providers.dart';
@@ -285,60 +287,68 @@ class _StrukPageState extends ConsumerState<StrukPage> {
     final footerPengaturan = ref.watch(pengaturanOutletProvider(ref.watch(currentOutletIdProvider))).value?.footerStruk;
     final footerStruk = (footerPengaturan != null && footerPengaturan.trim().isNotEmpty) ? footerPengaturan : 'Terima kasih!';
 
+    final judul = hasil.bayarBelakangan
+        ? 'Order diterima, bayar nanti'
+        : (kasbon ? 'Transaksi tercatat (kasbon)' : 'Pembayaran berhasil');
+    final adaTiketDapur = ref.watch(featureGateProvider).value?.has('tiket_dapur') ?? false;
+    final adaLabel = adaTiketDapur && ref.watch(pengaturanPrinterProvider).value?.labelMacAddress != null;
+
     return Scaffold(
       backgroundColor: AppColors.bg,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-              AppSpacing.xl, AppSpacing.xxl, AppSpacing.xl, AppSpacing.lg),
-          child: Column(
-            children: [
-              Container(
-                width: 60,
-                height: 60,
-                decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-                child: const Icon(Icons.check, color: Colors.white, size: 30),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                hasil.bayarBelakangan
-                    ? 'Order diterima, bayar nanti'
-                    : (kasbon ? 'Transaksi tercatat (kasbon)' : 'Pembayaran berhasil'),
-                style: AppTypography.cardTitle.copyWith(fontSize: 20),
-              ),
-              if (hasil.nomorAntrean != null) ...[
-                const SizedBox(height: AppSpacing.sm),
+      body: Column(
+        children: [
+          // Pita dongker: centang, judul, nomor antrian, dan kembalian emas yang langsung terbaca kasir (tema 2026-11-30).
+          Container(
+            width: double.infinity,
+            color: AppColors.primary,
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.xl,
+              MediaQuery.paddingOf(context).top + AppSpacing.xl,
+              AppSpacing.xl,
+              AppSpacing.xl,
+            ),
+            child: Column(
+              children: [
                 Container(
-                  key: const Key('strukPage.nomorAntrean'),
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryTint,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    'Antrian ${hasil.nomorAntrean}',
-                    style: AppTypography.headerTitle.copyWith(fontSize: 24, color: AppColors.primaryDark),
+                  width: 56,
+                  height: 56,
+                  decoration: const BoxDecoration(color: AppColors.primaryLight, shape: BoxShape.circle),
+                  child: Icon(
+                    kasbon ? Icons.schedule : Icons.check,
+                    color: kasbon ? AppColors.accentGold : const Color(0xFF9FE1CB),
+                    size: 30,
                   ),
                 ),
-              ],
-              const SizedBox(height: AppSpacing.xs),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Text(kasbon ? 'Sisa tagihan  ' : 'Kembalian  ', style: AppTypography.secondary),
-                  Text(
-                    _formatRupiah.format(kasbon ? hasil.sisaTagihan : hasil.kembalian),
-                    style: AppTypography.headerTitle.copyWith(
-                      fontSize: 26,
-                      color: kasbon ? AppColors.warningTextStrong : AppColors.primaryDark,
+                const SizedBox(height: AppSpacing.sm),
+                Text(judul, style: AppTypography.cardTitle.copyWith(fontSize: 18, color: AppColors.surface)),
+                if (hasil.nomorAntrean != null) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  Container(
+                    key: const Key('strukPage.nomorAntrean'),
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                    decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(999)),
+                    child: Text(
+                      'Antrian ${hasil.nomorAntrean}',
+                      style: AppTypography.headerTitle.copyWith(fontSize: 22, color: AppColors.primary),
                     ),
                   ),
                 ],
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              Expanded(
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  kasbon ? 'Sisa tagihan' : 'Kembalian',
+                  style: AppTypography.secondary.copyWith(color: AppColors.onPrimaryMuted),
+                ),
+                Text(
+                  _formatRupiah.format(kasbon ? hasil.sisaTagihan : hasil.kembalian),
+                  key: const Key('strukPage.kembalian'),
+                  style: AppTypography.headerTitle.copyWith(fontSize: 30, color: AppColors.accentGold),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.lg, AppSpacing.xl, 0),
                 child: Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
@@ -358,6 +368,9 @@ class _StrukPageState extends ConsumerState<StrukPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          // Logo di kepala struk layar (tema 2026-11-30).
+                          const Center(child: LogoAplikasi(ukuran: 28)),
+                          const SizedBox(height: AppSpacing.xs),
                           Text(hasil.nomorStruk, textAlign: TextAlign.center),
                           const SizedBox(height: AppSpacing.sm),
                           _garisPutus(),
@@ -415,65 +428,61 @@ class _StrukPageState extends ConsumerState<StrukPage> {
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              Row(
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, AppSpacing.lg),
+              child: Column(
                 children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      key: const Key('strukPage.cetakStruk'),
-                      onPressed: _mencetak ? null : () => _cetak(),
-                      icon: const Icon(Icons.print_outlined, size: 20),
-                      label: Text(_mencetak ? 'Mencetak...' : 'Cetak struk'),
-                    ),
+                  // Aksi bulat (tema 2026-11-30): cetak, kirim WA, dan tiket dapur bila fiturnya ada.
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _AksiBulat(
+                        kunci: const Key('strukPage.cetakStruk'),
+                        ikon: Icons.print_outlined,
+                        label: _mencetak ? 'Mencetak...' : 'Cetak struk',
+                        onTap: _mencetak ? null : () => _cetak(),
+                      ),
+                      _AksiBulat(
+                        kunci: const Key('strukPage.kirimWhatsApp'),
+                        ikon: Icons.chat_outlined,
+                        label: 'Kirim WhatsApp',
+                        onTap: _kirimWhatsApp,
+                      ),
+                      if (adaTiketDapur)
+                        _AksiBulat(
+                          kunci: const Key('strukPage.cetakTiketDapur'),
+                          ikon: Icons.restaurant_outlined,
+                          label: 'Cetak tiket dapur',
+                          onTap: _mencetak ? null : () => _cetakTiketDapur(),
+                        ),
+                      if (adaLabel)
+                        _AksiBulat(
+                          kunci: const Key('strukPage.cetakLabel'),
+                          ikon: Icons.label_outline,
+                          label: 'Cetak label kemasan',
+                          onTap: _mencetak ? null : () => _cetakLabel(),
+                        ),
+                    ],
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      key: const Key('strukPage.kirimWhatsApp'),
-                      onPressed: _kirimWhatsApp,
-                      icon: const Icon(Icons.chat_outlined, size: 20),
-                      label: const Text('Kirim WhatsApp'),
-                    ),
-                  ),
-                ],
-              ),
-              if (ref.watch(featureGateProvider).value?.has('tiket_dapur') ?? false) ...[
-                const SizedBox(height: AppSpacing.sm),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    key: const Key('strukPage.cetakTiketDapur'),
-                    onPressed: _mencetak ? null : () => _cetakTiketDapur(),
-                    icon: const Icon(Icons.restaurant_outlined, size: 20),
-                    label: const Text('Cetak tiket dapur'),
-                  ),
-                ),
-                if (ref.watch(pengaturanPrinterProvider).value?.labelMacAddress != null) ...[
-                  const SizedBox(height: AppSpacing.sm),
+                  const SizedBox(height: AppSpacing.md),
                   SizedBox(
                     width: double.infinity,
-                    child: OutlinedButton.icon(
-                      key: const Key('strukPage.cetakLabel'),
-                      onPressed: _mencetak ? null : () => _cetakLabel(),
-                      icon: const Icon(Icons.label_outline, size: 20),
-                      label: const Text('Cetak label kemasan'),
+                    height: 54,
+                    child: FilledButton(
+                      style: tombolEmas,
+                      onPressed: () => context.go('/kasir'),
+                      child: const Text('Transaksi baru'),
                     ),
                   ),
                 ],
-              ],
-              const SizedBox(height: AppSpacing.sm),
-              SizedBox(
-                width: double.infinity,
-                height: 54,
-                child: FilledButton(
-                  onPressed: () => context.go('/kasir'),
-                  child: const Text('Transaksi baru'),
-                ),
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -495,6 +504,47 @@ class _StrukPageState extends ConsumerState<StrukPage> {
         Text(label, style: style),
         Text(_formatRupiah.format(jumlah), style: style),
       ],
+    );
+  }
+}
+
+/// Tombol aksi bulat di layar struk: lingkaran biru lembut berikon dengan label di bawahnya.
+class _AksiBulat extends StatelessWidget {
+  const _AksiBulat({required this.kunci, required this.ikon, required this.label, required this.onTap});
+
+  final Key kunci;
+  final IconData ikon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: InkWell(
+        key: kunci,
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+          child: Column(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: const BoxDecoration(color: AppColors.primaryTint, shape: BoxShape.circle),
+                child: Icon(ikon, color: onTap == null ? AppColors.textTertiary : AppColors.primary, size: 22),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                style: AppTypography.secondary.copyWith(fontSize: 11, color: AppColors.primaryLight),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

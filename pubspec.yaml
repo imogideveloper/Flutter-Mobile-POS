@@ -73,6 +73,21 @@ dev_dependencies:
   # transitif, dideklarasikan eksplisit biar tidak rapuh kalau url_launcher
   # ganti dependensinya sendiri.
   url_launcher_platform_interface: ^2.3.2
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
+
+# Ikon aplikasi "imogi POS" dari logo resmi (2026-11-30). Jalankan ulang: dart run flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/brand/logo_imogi_1024.png"
+  adaptive_icon_background: "#F7F7F7"
+  adaptive_icon_foreground: "assets/brand/logo_imogi_depan.png"
+  adaptive_icon_foreground_inset: 18
+  min_sdk_android: 21
+  windows:
+    generate: true
+    image_path: "assets/brand/logo_imogi_1024.png"
+    icon_size: 256
