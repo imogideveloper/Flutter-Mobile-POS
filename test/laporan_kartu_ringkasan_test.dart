@@ -68,12 +68,15 @@ void main() {
     expect(find.descendant(of: find.byKey(const Key('laporan.totalPenerimaan')), matching: find.text('Rp20.790')),
         findsOneWidget);
 
-    // Kolom sejajar: baris kedua memakai tiga kolom yang sama lebar dengan baris pertama.
+    // Tema 2026-11-30: angka utama di pita dongker, tiga kartu ringkas berurutan, lalu kartu "Uang diterima".
+    expect(find.text('Penjualan bersih hari ini'), findsOneWidget);
+    expect(find.text('Uang diterima'), findsOneWidget);
     double kiri(String teks) => tester.getTopLeft(find.text(teks).first).dx;
-    expect(kiri('Pajak & service'), kiri('Laba kotor'));
-    expect(kiri('Total penerimaan'), kiri('Transaksi'));
-    expect(kiri('Laba kotor'), lessThan(kiri('Transaksi')));
-    expect(kiri('Transaksi'), lessThan(kiri('Rata-rata')));
+    double atas(String teks) => tester.getTopLeft(find.text(teks).first).dy;
+    expect(kiri('Transaksi'), lessThan(kiri('Laba kotor')));
+    expect(kiri('Laba kotor'), lessThan(kiri('Rata-rata')));
+    expect(atas('Transaksi'), atas('Rata-rata'), reason: 'tiga kartu ringkas sebaris');
+    expect(atas('Total penerimaan'), greaterThan(atas('Transaksi')));
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 1));

@@ -190,7 +190,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('laporan.marginProduk')), findsOneWidget);
-    expect(find.text('HPP & margin per produk'), findsOneWidget);
+    expect(find.text('Untung per produk'), findsOneWidget);
     expect(find.text('Margin 61%'), findsOneWidget);
     expect(find.text('Margin 30%'), findsOneWidget);
     expect(find.text('HPP belum diisi'), findsOneWidget);

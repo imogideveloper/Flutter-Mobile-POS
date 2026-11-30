@@ -22,7 +22,8 @@ import '../providers/laporan_providers.dart';
 
 final _formatRupiah = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp', decimalDigits: 0);
 
-const _warnaMetode = [AppColors.primary, AppColors.accentGreenSoft, AppColors.accentOrange, AppColors.textTertiary];
+// Nuansa dongker (tema 2026-11-30), dari paling gelap ke paling terang.
+const _warnaMetode = [AppColors.primary, AppColors.primaryLight, Color(0xFF7F96C8), AppColors.primaryTintBorder];
 
 /// Sesuai mockup "Laporan" - semua angka dihitung langsung dari data
 /// transaksi+item+pembayaran yang sudah ada di SQLite lokal, tidak ada
@@ -82,8 +83,10 @@ class LaporanPage extends ConsumerWidget {
       appBar: AppBar(leading: tombolMenuShell(context), title: const Text('Laporan')),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, 0),
+          // Pilihan periode di pita dongker, menyambung header (tema 2026-11-30).
+          Container(
+            color: AppColors.primary,
+            padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.md),
             child: _TabPeriode(
               periode: periode,
               rentangCustom: rentangCustom,
@@ -92,7 +95,7 @@ class LaporanPage extends ConsumerWidget {
           ),
           Expanded(
             child: ringkasanAsync.when(
-              data: (ringkasan) => _IsiLaporan(ringkasan: ringkasan, namaMetode: ref.watch(namaMetodeBayarProvider).value ?? const <String, String>{}),
+              data: (ringkasan) => _IsiLaporan(ringkasan: ringkasan, periode: periode, namaMetode: ref.watch(namaMetodeBayarProvider).value ?? const <String, String>{}),
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (error, stackTrace) => Center(child: Text('Gagal memuat laporan: $error')),
             ),
@@ -130,8 +133,9 @@ class _TabPeriode extends ConsumerWidget {
             height: 34,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: aktif ? AppColors.primary : Colors.transparent,
-              borderRadius: BorderRadius.circular(9),
+              color: aktif ? AppColors.accentGold : Colors.transparent,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: aktif ? AppColors.accentGold : const Color(0xFF4A5F8F)),
             ),
             child: Text(
               label,
@@ -139,7 +143,7 @@ class _TabPeriode extends ConsumerWidget {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: aktif ? FontWeight.w700 : FontWeight.w600,
-                color: aktif ? AppColors.surface : AppColors.textSecondary,
+                color: aktif ? AppColors.onAccentGold : AppColors.onPrimaryMuted,
               ),
             ),
           ),
@@ -151,29 +155,22 @@ class _TabPeriode extends ConsumerWidget {
         ? '${_formatTanggalSingkat.format(rentangCustom!.$1)}-${_formatTanggalSingkat.format(rentangCustom!.$2)}'
         : 'Atur';
 
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.borderDefault),
-      ),
-      child: Row(
+    return Row(
         children: [
           tab('Hari ini', PeriodeLaporan.hariIni),
           tab('7 hari', PeriodeLaporan.tujuhHari),
           tab('30 hari', PeriodeLaporan.tigaPuluhHari),
           tab(labelAtur, null, key: const Key('laporanForm.atur')),
-        ],
-      ),
+        ].expand((w) => [w, const SizedBox(width: 6)]).toList()..removeLast(),
     );
   }
 }
 
 class _IsiLaporan extends StatelessWidget {
-  const _IsiLaporan({required this.ringkasan, this.namaMetode = const {}});
+  const _IsiLaporan({required this.ringkasan, this.periode = PeriodeLaporan.hariIni, this.namaMetode = const {}});
 
   final RingkasanLaporan ringkasan;
+  final PeriodeLaporan periode;
   final Map<String, String> namaMetode;
 
   @override
@@ -186,10 +183,17 @@ class _IsiLaporan extends StatelessWidget {
     }
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.xl),
+      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Angka utama menempel ke pita dongker header, tanpa tepi (tema 2026-11-30).
+          _kartuRingkasan(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
           if (ringkasan.dariServer) ...[
             Text(
               key: const Key('laporan.dariServer'),
@@ -199,8 +203,6 @@ class _IsiLaporan extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.md),
           ],
-          _kartuRingkasan(),
-          const SizedBox(height: AppSpacing.md),
           if (ringkasan.penjualanHarian.length >= 2)
             FiturTerkunci(
               kode: 'tren_penjualan',
@@ -240,69 +242,148 @@ class _IsiLaporan extends StatelessWidget {
             const SizedBox(height: AppSpacing.md),
             FiturTerkunci(kode: 'product_margin', child: _KartuMarginProduk(data: ringkasan.marginProduk)),
           ],
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 
+  /// Kata pembanding untuk penanda naik/turun angka utama.
+  String get _labelPembanding => switch (periode) {
+        PeriodeLaporan.hariIni => 'kemarin',
+        PeriodeLaporan.tujuhHari => '7 hari sebelumnya',
+        PeriodeLaporan.tigaPuluhHari => '30 hari sebelumnya',
+        PeriodeLaporan.custom => 'periode sebelumnya',
+      };
+
+  String get _judulPenjualan => switch (periode) {
+        PeriodeLaporan.hariIni => 'Penjualan bersih hari ini',
+        PeriodeLaporan.tujuhHari => 'Penjualan bersih 7 hari',
+        PeriodeLaporan.tigaPuluhHari => 'Penjualan bersih 30 hari',
+        PeriodeLaporan.custom => 'Penjualan bersih',
+      };
+
+  /// Tema 2026-11-30: angka utama di pita dongker dengan penanda naik/turun, tiga kartu ringkas putih, lalu kartu
+  /// "Uang diterima" (penjualan bersih, pajak dan service, total penerimaan).
   Widget _kartuRingkasan() {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(16)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Penjualan bersih', style: TextStyle(color: Colors.white70, fontSize: 13)),
-          Text(
-            _formatRupiah.format(ringkasan.penjualanBersih),
-            key: const Key('laporan.penjualanBersih'),
-            style: const TextStyle(
-                color: Colors.white, fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.3),
-          ),
-          const SizedBox(height: 2),
-          const Text(
-            'Tanpa pajak dan service, setelah diskon dan refund',
-            style: TextStyle(color: Colors.white60, fontSize: 11),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          const Divider(color: Colors.white24, height: 1),
-          const SizedBox(height: AppSpacing.md),
-          Row(
+    final sebelumnya = ringkasan.penjualanPeriodeSebelumnya;
+    final persen = sebelumnya == null || sebelumnya <= 0
+        ? null
+        : ((ringkasan.penjualanBersih - sebelumnya) / sebelumnya * 100).round();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xs, AppSpacing.xl, AppSpacing.xl),
+          color: AppColors.primary,
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _statTeal('Laba kotor', _formatRupiah.format(ringkasan.labaKotor)),
-              _statTeal('Transaksi', '${ringkasan.jumlahTransaksi}'),
-              _statTeal('Rata-rata', _formatRupiah.format(ringkasan.rataRata)),
+              Text(_judulPenjualan, style: const TextStyle(color: AppColors.onPrimaryMuted, fontSize: 13)),
+              Text(
+                _formatRupiah.format(ringkasan.penjualanBersih),
+                key: const Key('laporan.penjualanBersih'),
+                style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: -0.3),
+              ),
+              const Text(
+                'Tanpa pajak dan service, setelah diskon dan refund',
+                style: TextStyle(color: AppColors.onPrimaryMuted, fontSize: 11),
+              ),
+              if (persen != null) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Container(
+                  key: const Key('laporan.perbandingan'),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  decoration: BoxDecoration(color: AppColors.primaryLight, borderRadius: BorderRadius.circular(999)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        persen >= 0 ? Icons.north_east : Icons.south_east,
+                        size: 14,
+                        color: persen >= 0 ? const Color(0xFF9FE1CB) : const Color(0xFFF7C1C1),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${persen.abs()}% ${persen >= 0 ? 'naik' : 'turun'} dari $_labelPembanding',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: persen >= 0 ? const Color(0xFF9FE1CB) : const Color(0xFFF7C1C1),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          const Divider(color: Colors.white12, height: 1),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _statTeal('Pajak & service', _formatRupiah.format(ringkasan.pajakService),
-                  key: const Key('laporan.pajakService')),
-              _statTeal('Total penerimaan', _formatRupiah.format(ringkasan.totalPenerimaan),
-                  key: const Key('laporan.totalPenerimaan')),
-              // Kolom kosong supaya sejajar dengan baris di atas (tiga kolom sama lebar).
-              const Expanded(child: SizedBox.shrink()),
+              Row(
+                children: [
+                  _statKecil('Transaksi', '${ringkasan.jumlahTransaksi}'),
+                  const SizedBox(width: AppSpacing.sm),
+                  _statKecil('Laba kotor', _formatRupiah.format(ringkasan.labaKotor), warna: const Color(0xFF0F6E56)),
+                  const SizedBox(width: AppSpacing.sm),
+                  _statKecil('Rata-rata', _formatRupiah.format(ringkasan.rataRata)),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text('Uang diterima', style: AppTypography.bodyEmphasis),
+                    const SizedBox(height: AppSpacing.sm),
+                    _barisUang('Penjualan bersih', ringkasan.penjualanBersih),
+                    _barisUang('Pajak dan service', ringkasan.pajakService, key: const Key('laporan.pajakService')),
+                    const Divider(height: AppSpacing.lg),
+                    _barisUang('Total penerimaan', ringkasan.totalPenerimaan,
+                        tebal: true, key: const Key('laporan.totalPenerimaan')),
+                  ],
+                ),
+              ),
             ],
           ),
-        ],
+        ),
+      ],
+    );
+  }
+
+  Widget _statKecil(String label, String nilai, {Color? warna}) {
+    return Expanded(
+      child: AppCard(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: AppTypography.secondary.copyWith(fontSize: 11)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(nilai, style: AppTypography.bodyEmphasis.copyWith(fontSize: 15, color: warna)),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _statTeal(String label, String value, {Key? key}) {
-    return Expanded(
+  Widget _barisUang(String label, int nilai, {bool tebal = false, Key? key}) {
+    final gaya = tebal ? AppTypography.bodyEmphasis : AppTypography.body;
+    return Padding(
       key: key,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
         children: [
-          Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11)),
-          Text(value,
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
+          Expanded(child: Text(label, style: tebal ? gaya : gaya.copyWith(color: AppColors.textSecondary))),
+          Text(_formatRupiah.format(nilai), style: gaya),
         ],
       ),
     );
@@ -321,9 +402,13 @@ class _IsiLaporan extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text('Jam ramai', style: AppTypography.bodyEmphasis),
-                Text(
-                  'Puncak ${puncak.jam.toString().padLeft(2, '0')}.00 · ${_formatRupiah.format(puncak.total)}',
-                  style: AppTypography.secondary,
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(color: AppColors.warningBg, borderRadius: BorderRadius.circular(999)),
+                  child: Text(
+                    'Puncak ${puncak.jam.toString().padLeft(2, '0')}.00 · ${_formatRupiah.format(puncak.total)}',
+                    style: AppTypography.secondary.copyWith(color: AppColors.warningTextStrong, fontSize: 11),
+                  ),
                 ),
               ],
             ),
@@ -345,7 +430,7 @@ class _IsiLaporan extends StatelessWidget {
                               width: 24,
                               height: 90 * (j.total / maxTotal),
                               decoration: BoxDecoration(
-                                color: j.total == maxTotal ? AppColors.primary : AppColors.primaryTintBorder,
+                                color: j.total == maxTotal ? AppColors.accentGold : AppColors.primaryTintBorder, // puncak disorot emas
                                 borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
                               ),
                             ),
@@ -439,14 +524,47 @@ class _IsiLaporan extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(
                 children: [
-                  SizedBox(
+                  // Peringkat dalam lingkaran; juara 1 emas (tema 2026-11-30).
+                  Container(
                     width: 22,
-                    child: Text('${i + 1}',
-                        style: AppTypography.bodyEmphasis.copyWith(color: AppColors.textSecondary)),
+                    height: 22,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: i == 0 ? AppColors.accentGold : AppColors.primaryTint,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(
+                      '${i + 1}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: i == 0 ? AppColors.onAccentGold : AppColors.primary,
+                      ),
+                    ),
                   ),
+                  const SizedBox(width: AppSpacing.sm),
                   Expanded(
-                    child: Text(ringkasan.produkTerlaris[i].namaProduk, style: AppTypography.bodyEmphasis),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(ringkasan.produkTerlaris[i].namaProduk, style: AppTypography.bodyEmphasis),
+                        const SizedBox(height: 3),
+                        // Batang sebanding jumlah terjual terhadap produk teratas.
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(999),
+                          child: LinearProgressIndicator(
+                            value: ringkasan.produkTerlaris.first.qty <= 0
+                                ? 0
+                                : ringkasan.produkTerlaris[i].qty / ringkasan.produkTerlaris.first.qty,
+                            minHeight: 6,
+                            backgroundColor: AppColors.primaryTint,
+                            color: _warnaMetode[i.clamp(0, _warnaMetode.length - 1)],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: AppSpacing.md),
                   Text('${ringkasan.produkTerlaris[i].qty.toStringAsFixed(0)}×',
                       style: AppTypography.secondary),
                   const SizedBox(width: AppSpacing.md),
@@ -488,10 +606,10 @@ class _KartuMarginProduk extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('HPP & margin per produk', style: AppTypography.bodyEmphasis),
+          Text('Untung per produk', style: AppTypography.bodyEmphasis),
           const SizedBox(height: 2),
           Text(
-            'Laba ${_formatRupiah.format(totalOmzet - totalHpp)} dari penjualan ${_formatRupiah.format(totalOmzet)}. '
+            'Untung ${_formatRupiah.format(totalOmzet - totalHpp)} dari penjualan ${_formatRupiah.format(totalOmzet)}. '
             'Batas margin $batas%.',
             style: AppTypography.secondary,
           ),
@@ -627,7 +745,7 @@ class _KartuTren extends StatelessWidget {
                             width: 22,
                             height: maks == 0 ? 2 : (92 * d.total / maks).clamp(2, 92).toDouble(),
                             decoration: BoxDecoration(
-                              color: d.total == maks ? AppColors.primary : AppColors.primaryTintBorder,
+                              color: identical(d, data.last) ? AppColors.primary : AppColors.primaryTintBorder, // hari terakhir menonjol
                               borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
                             ),
                           ),
