@@ -207,6 +207,15 @@ class TransaksiDao extends DatabaseAccessor<AppDatabase> with _$TransaksiDaoMixi
     return {for (final r in baris) r.read(db.produk.id)!: r.read(db.kategori.nama)!};
   }
 
+  /// Nama produk yang berlaku sekarang per id (laporan mengelompokkan per produk walau namanya pernah diganti,
+  /// keputusan pengguna 2026-12-01). Produk yang sudah dihapus permanen tidak ada di hasil.
+  Future<Map<String, String>> namaProdukSaatIni(Set<String> produkIds) async {
+    if (produkIds.isEmpty) return const {};
+    final db = attachedDatabase;
+    final baris = await (db.select(db.produk)..where((p) => p.id.isIn(produkIds))).get();
+    return {for (final p in baris) p.id: p.nama};
+  }
+
   Future<List<PembayaranRow>> pembayaranUntukTransaksiList(List<String> transaksiIds) {
     if (transaksiIds.isEmpty) return Future.value(const []);
     return (select(pembayaran)..where((t) => t.transaksiId.isIn(transaksiIds))).get();

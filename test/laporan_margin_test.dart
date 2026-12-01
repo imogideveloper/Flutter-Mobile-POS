@@ -108,6 +108,28 @@ void main() {
       expect(m.laba, 33000);
     });
 
+    test('produk yang diganti nama tetap satu baris dengan nama terkini (keputusan 2026-12-01)', () async {
+      await jual(2); // tercatat di struk sebagai "Kopi Susu"
+      await db.produkDao.upsertProduk(ProdukCompanion.insert(
+        id: 'kopi',
+        tokoId: 't1',
+        nama: 'Kopi Susu Gula Aren',
+        tipe: ProdukTipe.barang,
+        hargaJual: const Value(18000),
+        hpp: const Value(7000),
+        createdAt: 0,
+        updatedAt: 1,
+      ));
+      await jual(1);
+
+      final r = await laporan.ringkasan('o1', PeriodeLaporan.hariIni);
+      expect(r.marginProduk.single.namaProduk, 'Kopi Susu Gula Aren');
+      expect(r.marginProduk.single.qty, 3);
+      expect(r.produkTerlaris.single.namaProduk, 'Kopi Susu Gula Aren');
+      expect(r.trenProduk.single.nama, 'Kopi Susu Gula Aren');
+      expect(r.trenProduk.single.omzet, 54000);
+    });
+
     test('mengubah HPP produk sesudahnya tidak mengubah transaksi lama, transaksi baru memakai HPP baru', () async {
       await jual(1);
       await db.produkDao.upsertProduk(ProdukCompanion.insert(

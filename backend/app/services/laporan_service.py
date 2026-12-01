@@ -277,6 +277,7 @@ async def ringkasan_penjualan(
 
     items = await item_penjualan(db, transaksi_ids)
     kategori_produk = await _nama_kategori_per_produk(db, {i.item.produk_id for i in items})
+    nama_produk = await _nama_produk_saat_ini(db, {i.item.produk_id for i in items})
     pembayaran_list = await _pembayaran_untuk_transaksi(db, transaksi_ids)
     label_metode = await _label_metode_bayar(db, toko_id)
     kas_diterima = await _kas_diterima_periode(
@@ -333,11 +334,11 @@ async def ringkasan_penjualan(
         jam_ramai=jam_ramai,
         metode_bayar=metode_bayar,
         penjualan_harian=_penjualan_harian(penjualan_list, tz_menit),
-        omzet_produk=_omzet_per(items, lambda i: i.item.nama_produk),
+        omzet_produk=_omzet_per(items, lambda i: nama_produk.get(i.item.produk_id) or i.item.nama_produk),
         omzet_kategori=_omzet_per(
             items, lambda i: kategori_produk.get(i.item.produk_id) or "Tanpa kategori"
         ),
-        margin_produk=_margin_produk(items),
+        margin_produk=_margin_produk(items, nama_produk),
     )
 
 
@@ -363,12 +364,13 @@ def _omzet_per(items: list[ItemPenjualan], kunci) -> list[OmzetItemOut]:
     return [OmzetItemOut(nama=k, omzet=v) for k, v in sorted(total.items(), key=lambda e: e[1], reverse=True)]
 
 
-def _margin_produk(items: list[ItemPenjualan]) -> list[MarginProdukOut]:
+def _margin_produk(items: list[ItemPenjualan], nama_produk: dict[uuid.UUID, str]) -> list[MarginProdukOut]:
     """Omzet dan HPP per produk (bahan "Untung per produk" di HP); HPP memakai qty yang biayanya ditanggung."""
     agregat: dict[str, dict[str, Decimal]] = {}
     for i in items:
         e = agregat.setdefault(
-            i.item.nama_produk, {"qty": Decimal("0"), "omzet": Decimal("0"), "hpp": Decimal("0")}
+            nama_produk.get(i.item.produk_id) or i.item.nama_produk,
+            {"qty": Decimal("0"), "omzet": Decimal("0"), "hpp": Decimal("0")},
         )
         e["qty"] += i.qty
         e["omzet"] += i.subtotal
@@ -387,6 +389,7 @@ async def produk_terlaris(
 ) -> list[ProdukTerlarisOut]:
     penjualan_list = await transaksi_penjualan(db, toko_id, outlet_id, dari, sampai)
     items = await item_penjualan(db, [p.transaksi.id for p in penjualan_list])
+    nama_produk = await _nama_produk_saat_ini(db, {i.item.produk_id for i in items})
 
     agregat: dict[uuid.UUID, dict] = {}
     for ip in items:
@@ -394,7 +397,12 @@ async def produk_terlaris(
             continue  # seluruh qty item ini sudah direfund
         item = ip.item
         entry = agregat.setdefault(
-            item.produk_id, {"nama_produk": item.nama_produk, "qty": Decimal("0"), "total": Decimal("0")}
+            item.produk_id,
+            {
+                "nama_produk": nama_produk.get(item.produk_id) or item.nama_produk,
+                "qty": Decimal("0"),
+                "total": Decimal("0"),
+            },
         )
         entry["qty"] += ip.qty
         entry["total"] += ip.subtotal
@@ -537,4 +545,14 @@ async def _nama_kategori_per_produk(db: AsyncSession, produk_ids: set) -> dict[u
     rows = await db.execute(
         select(Produk.id, Kategori.nama).join(Kategori, Kategori.id == Produk.kategori_id).where(Produk.id.in_(ids))
     )
+    return {pid: nama for pid, nama in rows.all()}
+
+
+async def _nama_produk_saat_ini(db: AsyncSession, produk_ids: set) -> dict[uuid.UUID, str]:
+    """Nama produk yang berlaku sekarang. Laporan mengelompokkan per produk walau namanya pernah diganti
+    (keputusan pengguna 2026-12-01); item yang produknya sudah tidak ada memakai nama di struk."""
+    ids = {p for p in produk_ids if p is not None}
+    if not ids:
+        return {}
+    rows = await db.execute(select(Produk.id, Produk.nama).where(Produk.id.in_(ids)))
     return {pid: nama for pid, nama in rows.all()}

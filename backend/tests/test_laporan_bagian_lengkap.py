@@ -97,3 +97,27 @@ async def test_tanpa_tz_menit_hari_menurut_utc(client: AsyncClient, db_session: 
         params={"dari": (malam - timedelta(days=1)).isoformat(), "sampai": (malam + timedelta(days=1)).isoformat()},
     )
     assert [h["tanggal"] for h in resp.json()["penjualan_harian"]] == ["2026-11-29"]
+
+
+async def test_produk_ganti_nama_tetap_satu_baris_dengan_nama_terkini(
+    client: AsyncClient, db_session: AsyncSession, toko_a
+) -> None:
+    """Keputusan pengguna 2026-12-01: laporan mengelompokkan per produk, memakai nama yang berlaku sekarang."""
+    kopi = await buat_produk(db_session, toko_a.toko.id, nama="Kopi Susu", harga_jual=Decimal("18000"))
+    metode = await buat_metode_bayar(db_session, toko_a.toko.id)
+    sekarang = datetime.now(UTC)
+    await _jual(client, toko_a, kopi, metode, qty="2", hpp="6000", nomor="OUT1-GN1", tanggal=sekarang)
+    kopi.nama = "Kopi Susu Gula Aren"
+    await db_session.commit()
+    await _jual(client, toko_a, kopi, metode, qty="1", hpp="6000", nomor="OUT1-GN2", tanggal=sekarang)
+
+    rentang = {"dari": (sekarang - timedelta(hours=1)).isoformat(), "sampai": (sekarang + timedelta(hours=1)).isoformat()}
+    body = (await client.get("/laporan/penjualan", headers=toko_a.headers, params=rentang)).json()
+    assert [o["nama"] for o in body["omzet_produk"]] == ["Kopi Susu Gula Aren"]
+    assert Decimal(body["omzet_produk"][0]["omzet"]) == Decimal("54000")
+    assert [m["nama_produk"] for m in body["margin_produk"]] == ["Kopi Susu Gula Aren"]
+    assert Decimal(body["margin_produk"][0]["qty"]) == 3
+
+    terlaris = (await client.get("/laporan/produk-terlaris", headers=toko_a.headers, params=rentang)).json()
+    assert [t["nama_produk"] for t in terlaris] == ["Kopi Susu Gula Aren"]
+    assert Decimal(terlaris[0]["qty"]) == 3

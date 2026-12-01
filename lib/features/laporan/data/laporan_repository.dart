@@ -139,7 +139,13 @@ class LaporanRepository {
       return m;
     }
 
-    String namaProduk(ItemTransaksiRow i) => i.namaProduk;
+    // Dikelompokkan per produk dengan nama yang berlaku sekarang, supaya produk yang pernah diganti nama tidak
+    // terpecah di Produk terlaris, tren, dan Untung per produk (keputusan pengguna 2026-12-01). Produk yang sudah
+    // dihapus memakai nama di struk.
+    final namaSekarang = await _transaksiDao.namaProdukSaatIni({
+      for (final i in [...items, ...itemSebelumnya]) i.item.produkId,
+    });
+    String namaProduk(ItemTransaksiRow i) => namaSekarang[i.produkId] ?? i.namaProduk;
     String namaKategori(ItemTransaksiRow i) => kategoriProduk[i.produkId] ?? 'Tanpa kategori';
 
     final penjualanHarian = _susunPenjualanHarian(
@@ -173,7 +179,7 @@ class LaporanRepository {
     final produkTotal = <String, int>{};
     for (final terjual in items) {
       if (terjual.qty <= 0) continue; // seluruh qty item ini sudah direfund
-      final nama = terjual.item.namaProduk;
+      final nama = namaProduk(terjual.item);
       produkQty[nama] = (produkQty[nama] ?? 0) + terjual.qty;
       produkTotal[nama] = (produkTotal[nama] ?? 0) + terjual.subtotal;
     }
@@ -202,7 +208,7 @@ class LaporanRepository {
       marginProduk: hitungMarginProduk([
         for (final terjual in items)
           BarisItemMargin(
-            nama: terjual.item.namaProduk,
+            nama: namaProduk(terjual.item),
             qty: terjual.qty,
             omzet: terjual.subtotal,
             hpp: terjual.hpp,
