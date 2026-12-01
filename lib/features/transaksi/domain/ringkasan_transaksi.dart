@@ -14,6 +14,7 @@ class RingkasanTransaksi {
     this.metodeBayarId,
     this.jumlahPembayaran = 1,
     this.penggunaId,
+    this.totalRefund = 0,
   });
 
   final String id;
@@ -28,4 +29,8 @@ class RingkasanTransaksi {
 
   /// Kasir yang mencatat transaksi ini. Null = tidak diketahui (data server lama).
   final String? penggunaId;
+
+  /// Jumlah refund atas transaksi ini (Rupiah). "Total penerimaan" di Riwayat = total - refund, sama dengan
+  /// Laporan (AT5, keputusan pengguna 2026-12-01).
+  final int totalRefund;
 }

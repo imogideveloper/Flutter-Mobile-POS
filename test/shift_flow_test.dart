@@ -56,8 +56,9 @@ void main() {
     await tester.tap(find.text('Tutup Shift'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(
-        find.widgetWithText(TextFormField, 'Kas seharusnya (Rp)'), '80000');
+    // Kas seharusnya dihitung otomatis (AT4): modal 100.000 - kas keluar 20.000.
+    expect(find.byKey(const Key('tutupShiftForm.kasSeharusnyaOtomatis')), findsOneWidget);
+    expect(find.text('Rp80.000'), findsOneWidget);
     await tester.enterText(
         find.widgetWithText(TextFormField, 'Kas aktual di laci (Rp)'), '80000');
     await tester.tap(find.byKey(const Key('tutupShiftForm.submit')));

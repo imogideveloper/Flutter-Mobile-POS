@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../../../core/database/app_database.dart';
 import '../../../../core/utils/id_generator.dart';
+import '../../../transaksi/data/local/tables/pembayaran_table.dart' show PembayaranStatus;
 import 'tables/kas_shift_table.dart';
 import 'tables/shift_table.dart';
 
@@ -36,6 +37,65 @@ class ShiftDao extends DatabaseAccessor<AppDatabase> with _$ShiftDaoMixin {
         ..where((t) => t.shiftId.equals(shiftId) & t.deletedAt.isNull())
         ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
       .watch();
+
+  /// Kas seharusnya di laci untuk [shiftId], dihitung dari data di HP dengan aturan yang sama dengan server
+  /// (`shift_service.hitung_kas_seharusnya`): modal awal + pembayaran ke metode yang masuk laci di shift ini
+  /// + kas masuk - kas keluar - refund tunai yang diproses di shift ini. Refund tanpa metode = porsi tunai
+  /// pembayaran asal (bayar campur dibagi proporsional). AT4, keputusan pengguna 2026-12-01: kasir tidak lagi
+  /// mengetik angka ini. Beda dengan server: refund atas kasbon yang belum lunas dihitung penuh di HP (HP tidak
+  /// menyimpan bagian yang hanya mengurangi tagihan); saat sinkron server tetap menghitung ulang.
+  Future<int> hitungKasSeharusnya(String shiftId) async {
+    final db = attachedDatabase;
+    final s = await (select(shift)..where((t) => t.id.equals(shiftId))).getSingle();
+    final laci = {
+      for (final m in await db.select(db.metodeBayar).get())
+        if (m.masukLaci) m.id,
+    };
+
+    final bayarShift = await (db.select(db.pembayaran)
+          ..where((p) => p.shiftId.equals(shiftId) & p.status.equalsValue(PembayaranStatus.berhasil)))
+        .get();
+    final tunaiMasuk = bayarShift.where((p) => laci.contains(p.metodeBayarId)).fold<int>(0, (a, p) => a + p.jumlah);
+
+    var kasMasuk = 0;
+    var kasKeluar = 0;
+    for (final k in await (select(kasShift)..where((t) => t.shiftId.equals(shiftId) & t.deletedAt.isNull())).get()) {
+      if (k.jenis == KasShiftJenis.masuk) {
+        kasMasuk += k.jumlah;
+      } else {
+        kasKeluar += k.jumlah;
+      }
+    }
+
+    final refunds =
+        await (db.select(db.refund)..where((r) => r.shiftId.equals(shiftId) & r.deletedAt.isNull())).get();
+    final tanpaMetode = {for (final r in refunds) if (r.metodeBayarId == null) r.transaksiId};
+    final porsiTunai = <String, double>{};
+    if (tanpaMetode.isNotEmpty) {
+      final asal = await (db.select(db.pembayaran)
+            ..where((p) => p.transaksiId.isIn(tanpaMetode) & p.status.equalsValue(PembayaranStatus.berhasil)))
+          .get();
+      final semua = <String, int>{};
+      final tunai = <String, int>{};
+      for (final p in asal) {
+        semua[p.transaksiId] = (semua[p.transaksiId] ?? 0) + p.jumlah;
+        if (laci.contains(p.metodeBayarId)) tunai[p.transaksiId] = (tunai[p.transaksiId] ?? 0) + p.jumlah;
+      }
+      for (final e in semua.entries) {
+        porsiTunai[e.key] = e.value > 0 ? (tunai[e.key] ?? 0) / e.value : 0;
+      }
+    }
+    var refundTunai = 0.0;
+    for (final r in refunds) {
+      if (r.metodeBayarId != null) {
+        if (laci.contains(r.metodeBayarId)) refundTunai += r.total;
+      } else {
+        refundTunai += r.total * (porsiTunai[r.transaksiId] ?? 0);
+      }
+    }
+
+    return s.modalAwal + tunaiMasuk + kasMasuk - kasKeluar - refundTunai.round();
+  }
 
   Future<ShiftRow?> shiftTerbukaDiOutlet(String outletId) =>
       (select(shift)

@@ -335,6 +335,8 @@ class TransaksiDao extends DatabaseAccessor<AppDatabase> with _$TransaksiDaoMixi
     required int total,
     required bool kembalikanStok,
     required int now,
+    String? shiftId,
+    String? metodeBayarId,
   }) async {
     final ada = await (select(transaksi)..where((t) => t.id.equals(transaksiId))).getSingleOrNull();
     if (ada == null) return;
@@ -346,6 +348,9 @@ class TransaksiDao extends DatabaseAccessor<AppDatabase> with _$TransaksiDaoMixi
         alasan: alasan,
         total: total,
         kembalikanStok: Value(kembalikanStok),
+        // Shift tempat uang keluar dan metode refund, untuk kas seharusnya saat tutup shift (AT3/AT4).
+        shiftId: Value(shiftId),
+        metodeBayarId: Value(metodeBayarId),
         createdAt: now,
         updatedAt: now,
       ),

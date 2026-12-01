@@ -463,6 +463,7 @@ class TransaksiRepository {
   Stream<List<RingkasanTransaksi>> watchRiwayat(String outletId) {
     return _transaksiDao.watchTransaksiOutlet(outletId).asyncMap((rows) async {
       final hasil = <RingkasanTransaksi>[];
+      final refund = await _transaksiDao.totalRefundPerTransaksi([for (final r in rows) r.id]);
       for (final row in rows) {
         final jumlahItem = await _transaksiDao.jumlahItemTransaksi(row.id);
         final bayar = await _transaksiDao.pembayaranUtamaTransaksi(row.id);
@@ -479,6 +480,7 @@ class TransaksiRepository {
             metodeBayarId: bayar?.metodeBayarId,
             jumlahPembayaran: jumlahPembayaran,
             penggunaId: row.penggunaId,
+            totalRefund: refund[row.id] ?? 0,
           ),
         );
       }

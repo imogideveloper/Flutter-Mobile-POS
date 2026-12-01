@@ -5,6 +5,9 @@ import 'package:intl/intl.dart';
 import '../../../../core/network/auth_session_store.dart';
 import '../../../../core/network/backend_exception.dart';
 import '../../../../core/network/dio_backend_api.dart';
+import '../../../../core/network/sync_repository.dart' show syncRepositoryProvider;
+import '../../../../core/providers/session_provider.dart';
+import '../../../shift/presentation/providers/shift_providers.dart';
 import '../../../../core/struk/cetak_struk_helper.dart';
 import '../../../../core/struk/penyusun_struk.dart' as struk;
 import '../../../../core/theme/app_colors.dart';
@@ -135,6 +138,18 @@ class _RefundPageState extends ConsumerState<RefundPage> {
       final sesi = await ref.read(authSessionStoreProvider).muat();
       if (sesi == null) throw const BackendException(message: 'Device belum pairing ke backend');
 
+      // AT3 (keputusan pengguna 2026-12-01): uang refund keluar dari laci shift yang SEDANG terbuka, bukan shift
+      // transaksi asal (yang mungkin sudah ditutup). Server hanya menerima shift yang sudah ada di sana, jadi
+      // sinkronkan dulu supaya shift yang baru dibuka ikut terkirim. Tanpa shift terbuka = perilaku lama.
+      final shiftTerbuka = await ref.read(shiftRepositoryProvider).shiftTerbukaDiOutlet(ref.read(currentOutletIdProvider));
+      if (shiftTerbuka != null) {
+        try {
+          await ref.read(syncRepositoryProvider).jalankan();
+        } catch (_) {
+          // Gagal sinkron: biarkan server yang menilai; pesan galatnya ditampilkan di bawah.
+        }
+      }
+
       final hasil = await ref.read(backendApiProvider).buatRefund(
             accessToken: sesi.accessToken,
             transaksiId: widget.transaksi.id,
@@ -142,6 +157,7 @@ class _RefundPageState extends ConsumerState<RefundPage> {
               'alasan': _alasanController.text.trim(),
               'kembalikan_stok': _kembalikanStok,
               if (_metodeBayarId != null) 'metode_bayar_id': _metodeBayarId,
+              if (shiftTerbuka != null) 'shift_id': shiftTerbuka.id,
               'items': [
                 for (final e in dipilih) {'item_transaksi_id': e.key, 'qty': e.value.toString()},
               ],
@@ -162,6 +178,8 @@ class _RefundPageState extends ConsumerState<RefundPage> {
         total: double.parse(hasil['total'].toString()).round(),
         kembalikanStok: _kembalikanStok,
         now: sekarang,
+        shiftId: shiftTerbuka?.id,
+        metodeBayarId: _metodeBayarId,
       );
       // Item yang direfund, dicocokkan ke item lokal lewat nama dan harga (id item server berbeda dari id lokal),
       // supaya laba kotor, produk terlaris, dan tren di Laporan ikut berkurang.

@@ -248,6 +248,9 @@ class TransaksiOut(BaseModel):
     total_pajak: Decimal
     total: Decimal
     total_bayar: Decimal
+    # Jumlah semua refund atas transaksi ini (diisi di daftar GET /transaksi), supaya "Total penerimaan" di
+    # Riwayat HP sama dengan Laporan (AT5, keputusan pengguna 2026-12-01).
+    total_refund: Decimal = Decimal("0")
     kembalian: Decimal
     alasan_void: str | None
     status_bayar: str = "lunas"

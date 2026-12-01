@@ -39,6 +39,9 @@ class ShiftRepository {
   }) =>
       _dao.tutupShift(shiftId: shiftId, kasSeharusnya: kasSeharusnya, kasAktual: kasAktual);
 
+  /// Kas seharusnya di laci untuk shift ini, dihitung otomatis (AT4); lihat [ShiftDao.hitungKasSeharusnya].
+  Future<int> hitungKasSeharusnya(String shiftId) => _dao.hitungKasSeharusnya(shiftId);
+
   Future<void> catatKasMasukKeluar({
     required String shiftId,
     required KasShiftJenis jenis,

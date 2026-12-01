@@ -82,7 +82,7 @@ async def test_laporan_penjualan_rentang_tanggal_di_luar_tidak_ikut(
     assert resp.json()["jumlah_transaksi"] == 0
 
 
-async def test_produk_terlaris_urut_dari_total_tertinggi(
+async def test_produk_terlaris_urut_dari_jumlah_terbanyak(
     client: AsyncClient, db_session: AsyncSession, toko_a
 ) -> None:
     kopi = await buat_produk(db_session, toko_a.toko.id, nama="Kopi Hitam", harga_jual=Decimal("15000"))
@@ -103,9 +103,10 @@ async def test_produk_terlaris_urut_dari_total_tertinggi(
     )
     assert resp.status_code == 200
     body = resp.json()
-    # Roti 1x50.000 = 50.000 > Kopi 2x15.000 = 30.000 - harus di urutan pertama.
-    assert body[0]["nama_produk"] == "Roti Bakar"
-    assert Decimal(body[0]["total"]) == Decimal("50000")
+    # Terlaris = paling banyak dibeli (2026-12-01): Kopi 2x (Rp30.000) di atas Roti 1x walau Roti Rp50.000.
+    assert body[0]["nama_produk"] == "Kopi Hitam"
+    assert body[1]["nama_produk"] == "Roti Bakar"
+    assert Decimal(body[1]["total"]) == Decimal("50000")
 
 
 async def test_laporan_shift_sedang_berjalan_menghitung_proyeksi_kas(

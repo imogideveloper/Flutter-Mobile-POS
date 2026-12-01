@@ -3,7 +3,9 @@ import 'package:apps_pos/core/network/auth_session_store.dart';
 import 'package:apps_pos/core/network/backend_api.dart';
 import 'package:apps_pos/core/network/backend_exception.dart';
 import 'package:apps_pos/core/network/dio_backend_api.dart';
+import 'package:apps_pos/core/network/sync_repository.dart';
 import 'package:apps_pos/core/providers/database_provider.dart';
+import 'package:apps_pos/core/providers/session_provider.dart';
 import 'package:apps_pos/features/transaksi/data/local/tables/transaksi_table.dart';
 import 'package:apps_pos/features/transaksi/domain/detail_transaksi.dart';
 import 'package:apps_pos/features/transaksi/presentation/pages/refund_page.dart';
@@ -182,6 +184,70 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
   });
 
+  testWidgets('AT3: ada shift terbuka -> sinkron dulu, refund dikirim dengan shift_id shift itu', (tester) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    await db.shiftDao.bukaShift(
+      id: 'shift-hari-ini',
+      tokoId: 'toko-default',
+      outletId: outletIdPlaceholder,
+      penggunaId: 'owner-1',
+      modalAwal: 0,
+    );
+    final fakeBackend = _FakeBackendApiRefund();
+    final fakeSync = _FakeSync();
+
+    final detail = DetailTransaksi(
+      id: 'transaksi-1',
+      nomorStruk: 'OUT1-0001',
+      tanggal: DateTime.now().toUtc().millisecondsSinceEpoch,
+      status: TransaksiStatus.selesai,
+      items: const [],
+      subtotal: 45000,
+      rincianPajak: const [],
+      totalPajak: 0,
+      total: 45000,
+      totalBayar: 45000,
+      kembalian: 0,
+    );
+
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        appDatabaseProvider.overrideWith((ref) => db),
+        authSessionStoreProvider.overrideWithValue(_FakeAuthSessionStoreTerisi()),
+        backendApiProvider.overrideWithValue(fakeBackend),
+        syncRepositoryProvider.overrideWithValue(fakeSync),
+      ],
+      child: MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: ElevatedButton(
+                onPressed: () => Navigator.of(context).push<bool>(
+                  MaterialPageRoute(builder: (context) => RefundPage(transaksi: detail, disetujuiOleh: 'owner-1')),
+                ),
+                child: const Text('buka refund'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('buka refund'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.add_circle_outline));
+    await tester.enterText(find.byKey(const Key('refundForm.alasan')), 'Salah pesan');
+    await tester.tap(find.byKey(const Key('refundForm.submit')));
+    await tester.pumpAndSettle();
+
+    expect(fakeSync.dipanggil, 1, reason: 'shift baru harus sampai server sebelum refund');
+    expect(fakeBackend.bodyRefundDiterima!['shift_id'], 'shift-hari-ini');
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
   testWidgets('BUG-014 - transaksi belum ada di server (404) menampilkan petunjuk sinkron, bukan "tidak ditemukan"',
       (tester) async {
     final db = AppDatabase(NativeDatabase.memory());
@@ -336,4 +402,17 @@ class _FakeBackendApiNotFound extends _FakeBackendApiOffline {
     required String transaksiId,
   }) async =>
       throw const BackendException(message: 'Transaksi tidak ditemukan', statusCode: 404);
+}
+
+class _FakeSync implements SyncRepository {
+  int dipanggil = 0;
+
+  @override
+  Future<HasilSync> jalankan({String? outletId}) async {
+    dipanggil++;
+    throw Exception('tidak dipakai di tes ini');
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

@@ -190,7 +190,11 @@ class LaporanRepository {
               total: e.value,
             ))
         .toList()
-      ..sort((a, b) => b.total.compareTo(a.total));
+      // "Terlaris" = paling banyak dibeli: urut jumlah terjual, lalu nilai penjualan (keputusan pengguna 2026-12-01).
+      ..sort((a, b) {
+        final c = b.qty.compareTo(a.qty);
+        return c != 0 ? c : b.total.compareTo(a.total);
+      });
 
     return RingkasanLaporan(
       penjualanBersih: penjualanBersih,

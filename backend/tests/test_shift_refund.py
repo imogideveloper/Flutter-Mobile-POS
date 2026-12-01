@@ -186,3 +186,19 @@ async def test_refund_tanpa_shift_id_dibukukan_ke_shift_transaksi_asal(
     await _refund(client, toko_a, db_session, transaksi_id, "1")
     resp = await client.get(f"/laporan/shift/{shift_baru}", headers=toko_a.headers)
     assert Decimal(resp.json()["kas_seharusnya"]) == Decimal("50000"), "shift baru tidak berkurang (AT3)"
+
+
+async def test_daftar_transaksi_membawa_total_refund(client: AsyncClient, db_session: AsyncSession, toko_a) -> None:
+    """AT5 (2026-12-01): Riwayat HP mengurangi refund sebagian dari "Total penerimaan" seperti Laporan, jadi
+    daftar transaksi server harus membawa jumlah refund per transaksi."""
+    tunai = await buat_metode_bayar(db_session, toko_a.toko.id, tipe="tunai")
+    produk = await buat_produk(db_session, toko_a.toko.id, harga_jual=Decimal("10000"))
+    shift_id = await _buka_shift(client, toko_a)
+    tid = await _jual(client, toko_a, shift_id, produk, "OUT1-TR1", "3", tunai)
+    await _jual(client, toko_a, shift_id, produk, "OUT1-TR2", "1", tunai)
+    await _refund(client, toko_a, db_session, tid, "1")
+
+    resp = await client.get("/transaksi", headers=toko_a.headers)
+    assert resp.status_code == 200
+    refund = {t["nomor_struk"]: Decimal(t["total_refund"]) for t in resp.json()["items"]}
+    assert refund == {"OUT1-TR1": Decimal("10000"), "OUT1-TR2": Decimal("0")}

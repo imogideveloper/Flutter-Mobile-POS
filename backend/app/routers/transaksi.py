@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_db
@@ -64,7 +64,18 @@ async def daftar_transaksi(
     query = query.order_by(Transaksi.tanggal.desc()).offset(offset).limit(limit + 1)
     rows = (await db.execute(query)).scalars().all()
     has_more = len(rows) > limit
-    return TransaksiListOut(items=list(rows[:limit]), has_more=has_more)
+    items = list(rows[:limit])
+    if items:
+        refund_rows = await db.execute(
+            select(Refund.transaksi_id, func.sum(Refund.total))
+            .where(Refund.transaksi_id.in_([t.id for t in items]), Refund.deleted_at.is_(None))
+            .group_by(Refund.transaksi_id)
+        )
+        refund = {tid: jumlah for tid, jumlah in refund_rows.all()}
+        for t in items:
+            # Atribut sementara (bukan kolom) dibaca TransaksiOut.total_refund.
+            t.total_refund = refund.get(t.id) or 0
+    return TransaksiListOut(items=items, has_more=has_more)
 
 
 async def _ambil_transaksi_milik_toko(transaksi_id: uuid.UUID, toko_id: uuid.UUID, db: AsyncSession) -> Transaksi:

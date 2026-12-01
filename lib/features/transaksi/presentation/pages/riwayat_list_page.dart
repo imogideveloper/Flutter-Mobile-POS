@@ -202,6 +202,7 @@ class _RiwayatListPageState extends ConsumerState<RiwayatListPage> {
             jumlahItem: 0, // TransaksiOut server tidak kirim rincian item - lihat catatan di atas.
             pelangganId: item['pelanggan_id'] as String?,
             penggunaId: item['pengguna_id'] as String?,
+            totalRefund: double.parse((item['total_refund'] ?? '0').toString()).round(),
           ),
       ];
       if (mounted) {
@@ -297,10 +298,10 @@ class _RiwayatListPageState extends ConsumerState<RiwayatListPage> {
                   .toList();
 
           // Total uang yang diterima dari transaksi di daftar ini. Transaksi void dan refund penuh tidak
-          // dihitung; refund sebagian belum dikurangkan di sini (nominalnya ada di Laporan).
+          // dihitung; refund sebagian dikurangkan, sama dengan "Total penerimaan" di Laporan (AT5, 2026-12-01).
           final penjualan = sumber
               .where((r) => r.status != TransaksiStatus.dibatalkan && r.status != TransaksiStatus.refund)
-              .fold<int>(0, (a, b) => a + b.total);
+              .fold<int>(0, (a, b) => a + b.total - b.totalRefund);
           final jumlahBerlaku = sumber
               .where((r) => r.status != TransaksiStatus.dibatalkan && r.status != TransaksiStatus.refund)
               .length;

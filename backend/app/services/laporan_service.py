@@ -409,7 +409,8 @@ async def produk_terlaris(
 
     hasil = sorted(
         (ProdukTerlarisOut(produk_id=pid, **data) for pid, data in agregat.items()),
-        key=lambda p: p.total,
+        # "Terlaris" = paling banyak dibeli: urut jumlah, lalu nilai penjualan (keputusan pengguna 2026-12-01).
+        key=lambda p: (p.qty, p.total),
         reverse=True,
     )
     return hasil[:limit]

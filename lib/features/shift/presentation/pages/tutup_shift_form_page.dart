@@ -31,11 +31,26 @@ class _TutupShiftFormPageState extends ConsumerState<TutupShiftFormPage> {
   final _kasAktualController = TextEditingController();
   bool _menyimpan = false;
 
+  /// Kas seharusnya hasil hitungan otomatis (AT4, keputusan pengguna 2026-12-01). Null selama dihitung;
+  /// bila gagal dihitung, [_hitungGagal] = true dan kasir mengetik sendiri seperti dulu.
+  int? _kasOtomatis;
+  bool _hitungGagal = false;
+
   @override
   void initState() {
     super.initState();
     _kasSeharusnyaController.addListener(_onChanged);
     _kasAktualController.addListener(_onChanged);
+    _hitungKasSeharusnya();
+  }
+
+  Future<void> _hitungKasSeharusnya() async {
+    try {
+      final kas = await ref.read(shiftRepositoryProvider).hitungKasSeharusnya(widget.shiftId);
+      if (mounted) setState(() => _kasOtomatis = kas);
+    } catch (_) {
+      if (mounted) setState(() => _hitungGagal = true);
+    }
   }
 
   void _onChanged() => setState(() {});
@@ -47,8 +62,10 @@ class _TutupShiftFormPageState extends ConsumerState<TutupShiftFormPage> {
     super.dispose();
   }
 
+  int? get _kasSeharusnya => _hitungGagal ? parseRupiahInput(_kasSeharusnyaController.text) : _kasOtomatis;
+
   int? get _selisih {
-    final seharusnya = parseRupiahInput(_kasSeharusnyaController.text);
+    final seharusnya = _kasSeharusnya;
     final aktual = parseRupiahInput(_kasAktualController.text);
     if (seharusnya == null || aktual == null) return null;
     return aktual - seharusnya;
@@ -80,6 +97,7 @@ class _TutupShiftFormPageState extends ConsumerState<TutupShiftFormPage> {
 
   Future<void> _simpan() async {
     if (!_formKey.currentState!.validate()) return;
+    if (_kasSeharusnya == null) return; // kas seharusnya masih dihitung
     if (!await _konfirmasiJikaAdaPesananTersimpan()) return;
     if (!mounted) return;
 
@@ -89,7 +107,7 @@ class _TutupShiftFormPageState extends ConsumerState<TutupShiftFormPage> {
     try {
       await ref.read(shiftRepositoryProvider).tutupShift(
             shiftId: widget.shiftId,
-            kasSeharusnya: parseRupiahInput(_kasSeharusnyaController.text) ?? 0,
+            kasSeharusnya: _kasSeharusnya ?? 0,
             kasAktual: parseRupiahInput(_kasAktualController.text) ?? 0,
           );
       ref.invalidate(shiftTerbukaProvider(outletId));
@@ -121,20 +139,44 @@ class _TutupShiftFormPageState extends ConsumerState<TutupShiftFormPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Belum dihitung otomatis dari rekap penjualan+kas shift
-                    // (butuh agregasi transaksi per metode bayar) - masih
-                    // input manual, lihat catatan risiko ringkasan tugas.
-                    TextFormField(
-                      key: const Key('tutupShiftForm.kasSeharusnya'),
-                      controller: _kasSeharusnyaController,
-                      decoration: const InputDecoration(labelText: 'Kas seharusnya (Rp)'),
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [RupiahInputFormatter()],
-                      validator: (value) {
-                        if (parseRupiahInput(value ?? '') == null) return 'Wajib diisi';
-                        return null;
-                      },
-                    ),
+                    // Dihitung otomatis dari data shift di HP (AT4). Hanya bila hitungan gagal, kasir
+                    // mengetik sendiri seperti dulu supaya shift tetap bisa ditutup.
+                    if (_hitungGagal)
+                      TextFormField(
+                        key: const Key('tutupShiftForm.kasSeharusnya'),
+                        controller: _kasSeharusnyaController,
+                        decoration: const InputDecoration(labelText: 'Kas seharusnya (Rp)'),
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [RupiahInputFormatter()],
+                        validator: (value) {
+                          if (parseRupiahInput(value ?? '') == null) return 'Wajib diisi';
+                          return null;
+                        },
+                      )
+                    else ...[
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('Kas seharusnya', style: AppTypography.bodyEmphasis),
+                          _kasOtomatis == null
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : Text(
+                                  _formatRupiah.format(_kasOtomatis),
+                                  key: const Key('tutupShiftForm.kasSeharusnyaOtomatis'),
+                                  style: AppTypography.bodyEmphasis.copyWith(color: AppColors.primary),
+                                ),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Modal awal + tunai masuk + kas masuk - kas keluar - refund tunai',
+                        style: AppTypography.secondary,
+                      ),
+                    ],
                     const SizedBox(height: AppSpacing.lg),
                     TextFormField(
                       key: const Key('tutupShiftForm.kasAktual'),

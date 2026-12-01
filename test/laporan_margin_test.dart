@@ -130,6 +130,43 @@ void main() {
       expect(r.trenProduk.single.omzet, 54000);
     });
 
+    test('Riwayat membawa total refund per transaksi untuk Total penerimaan (AT5, 2026-12-01)', () async {
+      await jual(2);
+      final transaksi = (await db.select(db.transaksi).get()).single;
+      await db.into(db.refund).insert(RefundCompanion.insert(
+        id: 'rf1',
+        transaksiId: transaksi.id,
+        nomor: 'RF1',
+        alasan: 'uji',
+        total: 18000,
+        createdAt: 0,
+        updatedAt: 0,
+      ));
+
+      final riwayat = await repo.watchRiwayat('o1').first;
+      expect(riwayat.single.total, 36000);
+      expect(riwayat.single.totalRefund, 18000, reason: 'Riwayat menjumlah total - refund = Rp18.000');
+    });
+
+    test('produk terlaris diurutkan menurut jumlah terjual, bukan rupiah (keputusan 2026-12-01)', () async {
+      await jual(1); // Kopi Susu 1x Rp18.000
+      final esTeh = [ItemKeranjang(produkId: 'es', namaProduk: 'Es Teh', hargaSatuan: 5000, qty: 3, lacakStok: false)];
+      await repo.checkout(
+        tokoId: 't1',
+        outletId: 'o1',
+        shiftId: 's1',
+        penggunaId: 'u1',
+        metodeBayarId: 'metode-tunai-default',
+        items: esTeh,
+        hasil: _hitung(esTeh),
+        totalBayar: 15000,
+      );
+
+      final r = await laporan.ringkasan('o1', PeriodeLaporan.hariIni);
+      expect([for (final p in r.produkTerlaris) p.namaProduk], ['Es Teh', 'Kopi Susu'],
+          reason: 'Es Teh 3x (Rp15.000) lebih laris dari Kopi Susu 1x (Rp18.000)');
+    });
+
     test('mengubah HPP produk sesudahnya tidak mengubah transaksi lama, transaksi baru memakai HPP baru', () async {
       await jual(1);
       await db.produkDao.upsertProduk(ProdukCompanion.insert(
