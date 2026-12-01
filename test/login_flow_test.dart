@@ -39,8 +39,7 @@ void main() {
     await tester.tap(find.text('Owner (default)'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byKey(const Key('loginForm.pin')), '000000');
-    await tester.tap(find.byKey(const Key('loginForm.masuk')));
+    await ketikPin(tester, '000000');
     await tester.pumpAndSettle();
 
     expect(find.text('Buka shift dulu sebelum mulai transaksi'), findsOneWidget);
@@ -70,8 +69,7 @@ void main() {
     await tester.tap(find.text('Owner (default)'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byKey(const Key('loginForm.pin')), '111111');
-    await tester.tap(find.byKey(const Key('loginForm.masuk')));
+    await ketikPin(tester, '111111');
     await tester.pumpAndSettle();
 
     expect(find.text('PIN salah'), findsOneWidget);
@@ -80,4 +78,12 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 1));
   });
+}
+
+/// PIN diketik lewat papan angka di lembar PIN; 6 digit langsung terkirim.
+Future<void> ketikPin(WidgetTester tester, String pin) async {
+  for (final d in pin.split('')) {
+    await tester.tap(find.byKey(Key('loginForm.pad$d')));
+    await tester.pump();
+  }
 }

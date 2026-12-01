@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/lainnya/presentation/pages/lainnya_page.dart';
 import '../providers/izin_provider.dart';
+import '../providers/session_provider.dart';
 import '../widgets/app_bottom_nav_bar.dart';
 import '../utils/platform_perangkat.dart';
 
@@ -38,7 +39,12 @@ class AppShell extends ConsumerWidget {
     final tersembunyi = tabTersembunyi(izin);
     // Tab yang sedang terbuka disembunyikan untuk peran ini (mis. Gudang mendarat di Kasir): pindah ke tab terlihat
     // pertama. Hanya setelah izin termuat, supaya tidak berkedip saat aplikasi dibuka.
-    if (ref.watch(izinSayaProvider).hasValue && tersembunyi.contains(navigationShell.currentIndex)) {
+    // Tidak saat belum/baru keluar: izin kosong menyembunyikan semua tab, dan lompatan pascaframe itu dulu
+    // menimpa context.go('/') dari "Keluar / ganti kasir" sehingga aplikasi tertahan di Lainnya tanpa akun.
+    final sudahMasuk = ref.watch(currentPenggunaIdProvider) != null;
+    if (sudahMasuk &&
+        ref.watch(izinSayaProvider).hasValue &&
+        tersembunyi.contains(navigationShell.currentIndex)) {
       final tujuan = [for (var i = 0; i < 5; i++) i].firstWhere((i) => !tersembunyi.contains(i), orElse: () => 4);
       WidgetsBinding.instance.addPostFrameCallback((_) => navigationShell.goBranch(tujuan));
     }

@@ -238,12 +238,24 @@ class _RiwayatListPageState extends ConsumerState<RiwayatListPage> {
                 for (final preset in _RentangPreset.values)
                   PopupMenuItem(value: preset, child: Text(_labelPreset[preset]!)),
               ],
-              child: Chip(
-                avatar: const Icon(Icons.calendar_today_outlined, size: 16),
-                label: Text(
+              // Pil emas pilihan tanggal di header dongker (tema 2026-11-30).
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(color: AppColors.accentGold, borderRadius: BorderRadius.circular(999)),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.calendar_today_outlined, size: 15, color: AppColors.onAccentGold),
+                    const SizedBox(width: 6),
+                    DefaultTextStyle.merge(
+                      style: const TextStyle(color: AppColors.onAccentGold, fontWeight: FontWeight.w700, fontSize: 13),
+                      child: Text(
                   _preset == _RentangPreset.custom && _rentangCustom != null
                       ? '${_formatTanggalSingkat.format(_rentangCustom!.start)} - ${_formatTanggalSingkat.format(_rentangCustom!.end)}'
                       : _labelPreset[_preset]!,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -317,26 +329,32 @@ class _RiwayatListPageState extends ConsumerState<RiwayatListPage> {
                     style: AppTypography.secondary.copyWith(color: AppColors.primaryDark),
                   ),
                 ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, 0),
+              // Kolom cari di pita dongker menyambung header (tema 2026-11-30).
+              Container(
+                color: AppColors.primary,
+                padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.md),
                 child: TextField(
                   controller: _cariController,
                   onChanged: (value) => setState(() => _kata = value),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     hintText: 'No. struk atau nominal',
-                    prefixIcon: Icon(Icons.search),
+                    prefixIcon: const Icon(Icons.search),
+                    isDense: true,
+                    filled: true,
+                    fillColor: AppColors.surface,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide.none),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide.none),
                   ),
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.all(AppSpacing.xl),
-                child: AppCard(
-                  child: Row(
-                    children: [
-                      _ringkasan('Total penerimaan', _formatRupiah.format(penjualan)),
-                      _ringkasan('Transaksi', '$jumlahBerlaku'),
-                    ],
-                  ),
+                padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, AppSpacing.sm),
+                child: Row(
+                  children: [
+                    _ringkasan('Total penerimaan', _formatRupiah.format(penjualan)),
+                    const SizedBox(width: AppSpacing.sm),
+                    _ringkasan('Transaksi', '$jumlahBerlaku'),
+                  ],
                 ),
               ),
               Expanded(
@@ -345,11 +363,33 @@ class _RiwayatListPageState extends ConsumerState<RiwayatListPage> {
                         icon: Icons.receipt_long_outlined,
                         message: 'Belum ada transaksi.',
                       )
-                    : ListView.separated(
+                    // Dikelompokkan per tanggal dengan judul hari (tema 2026-11-30).
+                    : ListView(
                         padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.xl),
-                        itemCount: hasil.length,
-                        separatorBuilder: (context, index) => const SizedBox(height: AppSpacing.sm),
-                        itemBuilder: (context, index) => _RiwayatRow(ringkasan: hasil[index], namaMetode: namaMetode),
+                        children: [
+                          for (final grup in kelompokkanPerTanggal(hasil)) ...[
+                            Padding(
+                              padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.sm),
+                              child: Text(
+                                judulTanggalRiwayat(grup.tanggal).toUpperCase(),
+                                style: AppTypography.labelUppercase,
+                              ),
+                            ),
+                            AppCard(
+                              padding: EdgeInsets.zero,
+                              child: Column(
+                                children: [
+                                  for (var i = 0; i < grup.isi.length; i++)
+                                    _RiwayatRow(
+                                      ringkasan: grup.isi[i],
+                                      namaMetode: namaMetode,
+                                      garisAtas: i > 0,
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
               ),
             ],
@@ -363,76 +403,151 @@ class _RiwayatListPageState extends ConsumerState<RiwayatListPage> {
 
   Widget _ringkasan(String label, String value) {
     return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: AppTypography.secondary),
-          Text(value, style: AppTypography.cardTitle.copyWith(fontSize: 20, color: AppColors.primaryDark)),
-        ],
+      child: AppCard(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: AppTypography.secondary.copyWith(fontSize: 12)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(value, style: AppTypography.cardTitle.copyWith(fontSize: 18, color: AppColors.primary)),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
+/// Satu kelompok transaksi Riwayat pada satu tanggal (jam HP).
+class GrupTanggalRiwayat {
+  GrupTanggalRiwayat(this.tanggal, this.isi);
+  final DateTime tanggal;
+  final List<RingkasanTransaksi> isi;
+}
+
+/// Kelompokkan transaksi (sudah urut terbaru dulu) per tanggal menurut jam HP, urutan tetap.
+List<GrupTanggalRiwayat> kelompokkanPerTanggal(List<RingkasanTransaksi> daftar) {
+  final hasil = <GrupTanggalRiwayat>[];
+  for (final r in daftar) {
+    final w = DateTime.fromMillisecondsSinceEpoch(r.tanggal, isUtc: true).toLocal();
+    final hari = DateTime(w.year, w.month, w.day);
+    if (hasil.isEmpty || hasil.last.tanggal != hari) {
+      hasil.add(GrupTanggalRiwayat(hari, [r]));
+    } else {
+      hasil.last.isi.add(r);
+    }
+  }
+  return hasil;
+}
+
+/// Judul kelompok: "Hari ini · Senin 30 Nov", "Kemarin · …", atau "Sabtu 28 Nov".
+String judulTanggalRiwayat(DateTime hari, {DateTime? sekarang}) {
+  final kini = sekarang ?? DateTime.now();
+  final hariIni = DateTime(kini.year, kini.month, kini.day);
+  // Nama hari/bulan ditulis sendiri supaya tidak bergantung pada data locale intl.
+  const namaHari = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+  const namaBulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  final teks = '${namaHari[hari.weekday - 1]} ${hari.day} ${namaBulan[hari.month - 1]}';
+  if (hari == hariIni) return 'Hari ini · $teks';
+  if (hari == hariIni.subtract(const Duration(days: 1))) return 'Kemarin · $teks';
+  return teks;
+}
+
+/// Ikon metode bayar dari namanya (tunai, QRIS, kartu, transfer); selain itu ikon struk.
+IconData ikonMetodeRiwayat(String nama) {
+  final n = nama.toLowerCase();
+  if (n.contains('tunai') || n.contains('cash')) return Icons.payments_outlined;
+  if (n.contains('qris')) return Icons.qr_code_2;
+  if (n.contains('kartu') || n.contains('debit') || n.contains('kredit')) return Icons.credit_card;
+  if (n.contains('transfer') || n.contains('bank')) return Icons.account_balance_outlined;
+  if (n.contains('campur')) return Icons.call_split;
+  return Icons.receipt_long_outlined;
+}
+
 class _RiwayatRow extends StatelessWidget {
-  const _RiwayatRow({required this.ringkasan, this.namaMetode = const {}});
+  const _RiwayatRow({required this.ringkasan, this.namaMetode = const {}, this.garisAtas = false});
 
   final RingkasanTransaksi ringkasan;
   final Map<String, String> namaMetode;
+  final bool garisAtas;
 
   @override
   Widget build(BuildContext context) {
     final isVoid = ringkasan.status == TransaksiStatus.dibatalkan;
+    final dicoret = isVoid || ringkasan.status == TransaksiStatus.refund;
     final (label, bg, fg) = switch (ringkasan.status) {
-      TransaksiStatus.dibatalkan => ('Void', AppColors.dangerBg, AppColors.dangerText),
-      TransaksiStatus.refundSebagian => ('Refund sebagian', AppColors.indigoBg, AppColors.indigoText),
-      TransaksiStatus.refund => ('Refund', AppColors.indigoBg, AppColors.indigoText),
-      _ => ('Selesai', AppColors.primaryTint, AppColors.primaryDark),
+      TransaksiStatus.dibatalkan => ('Void', AppColors.dangerBg, AppColors.dangerTextStrong),
+      TransaksiStatus.refundSebagian => ('Refund sebagian', AppColors.warningBg, AppColors.warningTextStrong),
+      TransaksiStatus.refund => ('Refund', AppColors.dangerBg, AppColors.dangerTextStrong),
+      _ => ('Selesai', const Color(0xFFE1F5EE), const Color(0xFF085041)),
     };
     final waktu = DateTime.fromMillisecondsSinceEpoch(ringkasan.tanggal, isUtc: true).toLocal();
+    final metode = labelMetodeBayar(
+      ringkasan.metodeBayarId,
+      jumlahPembayaran: ringkasan.jumlahPembayaran,
+      nama: namaMetode,
+    );
 
-    return AppCard(
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (context) => TransaksiDetailPage(transaksiId: ringkasan.id)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (context) => TransaksiDetailPage(transaksiId: ringkasan.id)),
+        ),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.md),
+          decoration: garisAtas
+              ? const BoxDecoration(border: Border(top: BorderSide(color: AppColors.borderDefault)))
+              : null,
+          child: Row(
+            children: [
+              // Ikon metode bayar dalam lingkaran (tema 2026-11-30).
+              Container(
+                width: 36,
+                height: 36,
+                decoration: const BoxDecoration(color: AppColors.primaryTint, shape: BoxShape.circle),
+                child: Icon(ikonMetodeRiwayat(metode), size: 18, color: AppColors.primary),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('#${ringkasan.nomorStruk}', style: AppTypography.bodyEmphasis),
-                    const SizedBox(width: AppSpacing.xs),
                     Text(
-                      '${_formatWaktu.format(waktu)} · ${labelMetodeBayar(ringkasan.metodeBayarId, jumlahPembayaran: ringkasan.jumlahPembayaran, nama: namaMetode)}',
-                      style: AppTypography.secondary,
+                      _formatRupiah.format(ringkasan.total),
+                      style: AppTypography.bodyEmphasis.copyWith(
+                        fontSize: 15,
+                        decoration: dicoret ? TextDecoration.lineThrough : null,
+                        color: dicoret ? AppColors.textTertiary : null,
+                      ),
+                    ),
+                    Text(
+                      '${_formatWaktu.format(waktu)} · $metode · ${ringkasan.jumlahItem} item',
+                      style: AppTypography.secondary.copyWith(fontSize: 12),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      '#${ringkasan.nomorStruk}',
+                      style: AppTypography.secondary.copyWith(fontSize: 11, color: AppColors.textTertiary),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
-                Text('${ringkasan.jumlahItem} item', style: AppTypography.secondary),
-              ],
-            ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                _formatRupiah.format(ringkasan.total),
-                style: AppTypography.bodyEmphasis.copyWith(
-                  decoration: isVoid ? TextDecoration.lineThrough : null,
-                ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(width: AppSpacing.sm),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
                 child: Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg)),
               ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }

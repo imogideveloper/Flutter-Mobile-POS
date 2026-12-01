@@ -11,7 +11,6 @@ import '../../../fitur/presentation/providers/feature_gate_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/avatar_initial.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../stok/domain/stok_item.dart';
 import '../../../stok/presentation/providers/stok_providers.dart';
@@ -19,6 +18,7 @@ import '../../data/local/tables/produk_table.dart' show ProdukTipe;
 import '../../domain/produk.dart';
 import '../../domain/margin_produk.dart';
 import '../providers/produk_providers.dart';
+import '../../../transaksi/presentation/pages/kasir_page.dart' show inisialProduk;
 import '../../../transaksi/presentation/providers/harga_keranjang_provider.dart' show pengaturanOutletProvider;
 
 final _formatRupiah = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp', decimalDigits: 0);
@@ -118,20 +118,27 @@ class _ProdukListPageState extends ConsumerState<ProdukListPage> {
       ),
       body: Column(
         children: [
+          // Kolom cari di pita dongker, saringan di bawahnya (tema 2026-11-30).
           Container(
-            color: AppColors.surface,
+            color: AppColors.primary,
             padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.md),
-            child: Column(
-              children: [
-                TextField(
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.search, size: 20),
+            child: TextField(
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search, size: 20),
                     hintText: 'Cari produk',
                     isDense: true,
+                    filled: true,
+                    fillColor: AppColors.surface,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide.none),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide.none),
                   ),
                   onChanged: (value) => setState(() => _kataCari = value.trim().toLowerCase()),
                 ),
-                const SizedBox(height: AppSpacing.sm),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, 0),
+            child: Column(
+              children: [
                 SizedBox(
                   height: 34,
                   child: ListView(
@@ -212,6 +219,9 @@ class _ProdukListPageState extends ConsumerState<ProdukListPage> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('/produk/tambah'),
+        backgroundColor: AppColors.accentGold, // tombol emas (tema 2026-11-30)
+        foregroundColor: AppColors.onAccentGold,
+        shape: const StadiumBorder(),
         icon: const Icon(Icons.add),
         label: const Text('Produk'),
       ),
@@ -236,7 +246,7 @@ class _FilterChipButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg, border) = selected
-        ? (AppColors.primaryTint, AppColors.primaryDark, AppColors.primaryTintBorder)
+        ? (AppColors.primary, AppColors.surface, AppColors.primary)
         : variant == _ChipVariant.warning
         ? (AppColors.warningBg, AppColors.warningTextStrong, AppColors.warningBg)
         : (AppColors.surface, AppColors.textPrimary, AppColors.borderDefault);
@@ -272,7 +282,14 @@ class _ProdukRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = _tintUntukTipe(produk.tipe);
-    final initial = AvatarInitial.fromName(produk.nama, background: bg, foreground: fg, size: 46);
+    // Kotak inisial seperti kartu Kasir (tema 2026-11-30).
+    final initial = Container(
+      width: 46,
+      height: 46,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
+      child: Text(inisialProduk(produk.nama), style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 15)),
+    );
 
     String stokLabel;
     Color stokColor;
@@ -337,7 +354,7 @@ class _ProdukRow extends StatelessWidget {
                 children: [
                   Text(
                     produk.dijual ? _formatRupiah.format(produk.hargaJual) : '—',
-                    style: AppTypography.moneyAmount,
+                    style: AppTypography.moneyAmount.copyWith(color: AppColors.primary),
                   ),
                   if (stokLabel.isNotEmpty)
                     Padding(
