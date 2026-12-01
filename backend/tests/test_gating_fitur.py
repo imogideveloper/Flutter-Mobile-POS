@@ -269,14 +269,14 @@ async def test_laporan_rentang_400_hari_diterima_utk_paket_bisnis(
 # ---------------------------------------------------------------------------
 
 
-async def test_tambah_outlet_melebihi_kuota_langganan_ditolak(
+async def test_langganan_berbayar_tidak_dibatasi_jumlah_outlet_yang_dibayar(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
-    # Bisnis (fitur multi_outlet terbuka) tapi langganan cuma bayar 1 outlet.
+    # Keputusan 2026-12-01: satu harga untuk banyak outlet. Dulu langganan Bisnis yang
+    # hanya membayar 1 outlet ditolak saat menambah outlet kedua (kuota_habis).
     toko = await buat_toko_siap_pakai(db_session, nama_paket="Bisnis", jumlah_outlet=1)
     resp = await client.post("/outlets", headers=toko.headers, json={"kode": "OUT2", "nama": "Outlet Kedua"})
-    assert resp.status_code == 403
-    assert resp.json()["detail"] == {"kode": "kuota_habis", "jenis": "outlet", "batas": 1}
+    assert resp.status_code == 201
 
 
 async def test_tambah_outlet_dalam_kuota_diterima(client: AsyncClient, db_session: AsyncSession) -> None:

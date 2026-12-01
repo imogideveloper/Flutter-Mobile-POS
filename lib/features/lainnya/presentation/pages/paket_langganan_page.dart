@@ -9,6 +9,7 @@ import '../../../../core/network/backend_exception.dart';
 import '../../../../core/network/dio_backend_api.dart';
 import '../../../../core/network/sync_repository.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/gaya_tombol.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
@@ -233,7 +234,7 @@ class _PaketLanggananPageState extends ConsumerState<PaketLanggananPage> {
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (sheetContext) => _ModalPembayaran(
-        namaPaket: tujuan.nama,
+        namaPaket: _namaLangganan,
         pilihan: pilihan,
         hasil: hasil,
         onCekStatus: () => _cekStatusCheckout(permintaanId),
@@ -325,19 +326,47 @@ class _PaketLanggananPageState extends ConsumerState<PaketLanggananPage> {
                     children: [
                       _kartuLanggananSaya(),
                       const SizedBox(height: AppSpacing.lg),
-                      Text('Perbandingan paket', style: AppTypography.cardTitle),
-                      const SizedBox(height: AppSpacing.sm),
-                      for (final paket in _daftarPaket) _kartuPaket(paket),
+                      if (_paketLangganan != null) _kartuPenawaran(_paketLangganan!),
                     ],
                   ),
                 ),
     );
   }
 
+  /// Satu harga langganan (keputusan lead lewat pengguna 2026-12-01): yang dijual hanya satu
+  /// paket berbayar berisi semua fitur. Server hanya mengirim paket yang masih dijual; paket
+  /// berbayar = urutan tertinggi, Gratis = urutan terendah. Server lama yang masih mengirim
+  /// beberapa tingkat tetap aman: yang ditawarkan tingkat tertingginya.
+  static const _namaLangganan = 'imogi POS Langganan';
+
+  _Paket? get _paketLangganan {
+    if (_daftarPaket.isEmpty) return null;
+    final tertinggi = _daftarPaket.last;
+    return tertinggi.hargaBulanan > 0 ? tertinggi : null;
+  }
+
+  _Paket? get _paketGratis => _daftarPaket.length > 1 ? _daftarPaket.first : null;
+
+  bool get _trialAktif => _langganan?['trial_aktif'] == true;
+
+  /// Toko sedang berlangganan berbayar (bukan trial): paket efektifnya paket berbayar.
+  bool get _berlangganan {
+    final l = _langganan;
+    final paket = _paketLangganan;
+    if (l == null || paket == null || _trialAktif) return false;
+    final efektif = l['paket_efektif_nama'] as String?;
+    return efektif != null ? efektif == paket.nama : l['paket_id'] == paket.id;
+  }
+
   Widget _kartuLanggananSaya() {
     final l = _langganan!;
     final berakhir = l['berakhir'] as String?;
     final pemakaian = l['pemakaian'] as Map<String, dynamic>;
+    final (judul, label) = _berlangganan
+        ? (_namaLangganan, 'AKTIF')
+        : _trialAktif
+            ? ('Free trial', 'TRIAL')
+            : ('Gratis', 'GRATIS');
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -345,7 +374,9 @@ class _PaketLanggananPageState extends ConsumerState<PaketLanggananPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(l['paket_nama'] as String, style: AppTypography.headerTitle),
+              Flexible(
+                child: Text(judul, key: const Key('paketLangganan.status'), style: AppTypography.headerTitle),
+              ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
@@ -353,20 +384,25 @@ class _PaketLanggananPageState extends ConsumerState<PaketLanggananPage> {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  (l['status'] as String).toUpperCase(),
+                  label,
                   style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.primaryDark),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            berakhir == null
-                ? 'Tidak ada tanggal berakhir'
-                : 'Berlaku sampai ${_formatTanggal.format(DateTime.parse(berakhir).toLocal())}',
-            style: AppTypography.secondary,
-          ),
-          if (l['trial_aktif'] == true) ...[
+          if (_berlangganan) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              berakhir == null
+                  ? 'Semua fitur terbuka'
+                  : 'Semua fitur terbuka, berlaku sampai ${_formatTanggal.format(DateTime.parse(berakhir).toLocal())}',
+              style: AppTypography.secondary,
+            ),
+          ] else if (!_trialAktif) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text('Fitur dasar. Berlangganan untuk membuka semua fitur.', style: AppTypography.secondary),
+          ],
+          if (_trialAktif) ...[
             const SizedBox(height: AppSpacing.md),
             _bannerTrial(l),
           ],
@@ -390,7 +426,6 @@ class _PaketLanggananPageState extends ConsumerState<PaketLanggananPage> {
   /// sisa hari <= ambang notifikasi (awal 7 hari) banner berubah jadi
   /// peringatan. Hanya tampil bila server mengirim trial_aktif=true.
   Widget _bannerTrial(Map<String, dynamic> l) {
-    final paket = (l['paket_efektif_nama'] as String?) ?? 'berbayar';
     final bulan = l['trial_durasi_bulan'] as int?;
     final berakhirIso = l['trial_berakhir'] as String?;
     final sisa = l['trial_hari_tersisa'] as int?;
@@ -411,7 +446,7 @@ class _PaketLanggananPageState extends ConsumerState<PaketLanggananPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            bulan == null ? 'Free trial paket $paket' : 'Free trial paket $paket selama $bulan bulan',
+            bulan == null ? 'Free trial semua fitur' : 'Free trial semua fitur selama $bulan bulan',
             style: AppTypography.bodyEmphasis.copyWith(
               color: hampirBerakhir ? AppColors.warningTextStrong : AppColors.primaryDark,
             ),
@@ -424,8 +459,8 @@ class _PaketLanggananPageState extends ConsumerState<PaketLanggananPage> {
             const SizedBox(height: AppSpacing.xs),
             Text(
               sisa == 0
-                  ? 'Free trial berakhir hari ini. Pilih paket supaya fitur tetap aktif.'
-                  : 'Free trial berakhir dalam $sisa hari. Pilih paket supaya fitur tetap aktif.',
+                  ? 'Free trial berakhir hari ini. Berlangganan supaya semua fitur tetap aktif.'
+                  : 'Free trial berakhir dalam $sisa hari. Berlangganan supaya semua fitur tetap aktif.',
               key: const Key('paketLangganan.peringatanTrial'),
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.warningText),
             ),
@@ -447,62 +482,94 @@ class _PaketLanggananPageState extends ConsumerState<PaketLanggananPage> {
     );
   }
 
-  Widget _kartuPaket(_Paket paket) {
-    final aktif = _langganan != null && _langganan!['paket_id'] == paket.id;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  /// Kartu satu-satunya paket berbayar: harga, perbandingan dengan Gratis (batas dan jumlah
+  /// fitur), daftar fitur yang hanya ada di Langganan, dan tombol bayar/perpanjang.
+  Widget _kartuPenawaran(_Paket paket) {
+    final gratis = _paketGratis;
+    final fiturGratis = gratis?.kodeFitur.toSet() ?? const <String>{};
+    final fiturTambahan = [for (final k in paket.kodeFitur) if (!fiturGratis.contains(k)) paket.namaFitur[k] ?? k]
+      ..sort();
+    String batas(int? n) => n?.toString() ?? 'Tanpa batas';
+
+    Widget baris(String label, String kiri, String kanan, {bool tebal = false}) {
+      final gaya = tebal ? AppTypography.bodyEmphasis : AppTypography.secondary;
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(paket.nama, style: AppTypography.cardTitle),
-                Text(
-                  paket.hargaBulanan == 0 ? 'Gratis' : '${_formatRupiah.format(paket.hargaBulanan)}/bln',
-                  style: AppTypography.bodyEmphasis,
-                ),
-              ],
+            Expanded(flex: 3, child: Text(label, style: gaya)),
+            if (gratis != null) Expanded(flex: 3, child: Text(kiri, style: gaya)),
+            Expanded(
+              flex: 3,
+              child: Text(kanan, style: gaya.copyWith(color: AppColors.primaryDark, fontWeight: FontWeight.w700)),
             ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'Outlet: ${paket.maksOutlet?.toString() ?? 'Tanpa batas'} · '
-              'Karyawan: ${paket.maksPengguna?.toString() ?? 'Tanpa batas'} · '
-              'Produk: ${paket.maksProduk?.toString() ?? 'Tanpa batas'}',
-              style: AppTypography.secondary,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Wrap(
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              children: [
-                for (final kode in paket.kodeFitur)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: AppColors.bg,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: AppColors.borderDefault),
-                    ),
-                    child: Text(paket.namaFitur[kode] ?? kode, style: AppTypography.secondary.copyWith(fontSize: 11)),
-                  ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.md),
-            if (aktif)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text('Paket aktif saat ini', style: AppTypography.secondary),
-              )
-            else
-              OutlinedButton(
-                key: Key('paketLanggananForm.upgrade.${paket.id}'),
-                onPressed: _memprosesBayar ? null : () => _bayarUpgrade(paket),
-                child: Text(_memprosesBayar ? 'Memproses...' : 'Bayar & upgrade sekarang'),
-              ),
           ],
         ),
+      );
+    }
+
+    return AppCard(
+      key: const Key('paketLangganan.penawaran'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(_namaLangganan, style: AppTypography.cardTitle),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            '${_formatRupiah.format(paket.hargaBulanan)} / bulan',
+            key: const Key('paketLangganan.harga'),
+            style: AppTypography.headerTitle.copyWith(color: AppColors.primaryDark),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            'Semua fitur terbuka. Satu harga untuk semua outlet, karyawan, dan produk.',
+            style: AppTypography.secondary,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          const Divider(height: 1),
+          const SizedBox(height: AppSpacing.sm),
+          baris('', 'Gratis', 'Langganan', tebal: true),
+          baris('Outlet', batas(gratis?.maksOutlet), batas(paket.maksOutlet)),
+          baris('Karyawan', batas(gratis?.maksPengguna), batas(paket.maksPengguna)),
+          baris('Produk', batas(gratis?.maksProduk), batas(paket.maksProduk)),
+          baris('Fitur', '${fiturGratis.length}', 'Semua (${paket.kodeFitur.length})'),
+          if (fiturTambahan.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              gratis == null ? 'Fitur yang didapat' : 'Hanya di Langganan',
+              style: AppTypography.bodyEmphasis,
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            for (final nama in fiturTambahan)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.check_circle, size: 16, color: AppColors.accentGreenSoft),
+                    const SizedBox(width: AppSpacing.xs),
+                    Expanded(child: Text(nama, style: AppTypography.secondary)),
+                  ],
+                ),
+              ),
+          ],
+          const SizedBox(height: AppSpacing.lg),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              key: Key('paketLanggananForm.upgrade.${paket.id}'),
+              style: tombolEmas,
+              onPressed: _memprosesBayar ? null : () => _bayarUpgrade(paket),
+              child: Text(
+                _memprosesBayar
+                    ? 'Memproses...'
+                    : _berlangganan
+                        ? 'Perpanjang 1 bulan'
+                        : 'Berlangganan sekarang',
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -581,7 +648,7 @@ class _ModalPembayaranState extends State<_ModalPembayaran> {
         showAppToast(
           context,
           title: 'Pembayaran berhasil',
-          message: 'Paket ${widget.namaPaket} sudah aktif',
+          message: '${widget.namaPaket} sudah aktif',
           variant: ToastVariant.success,
         );
         return;
@@ -625,7 +692,7 @@ class _ModalPembayaranState extends State<_ModalPembayaran> {
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                'Upgrade ke paket ${widget.namaPaket} · ${_formatRupiah.format(jumlah)}',
+                '${widget.namaPaket} 1 bulan · ${_formatRupiah.format(jumlah)}',
                 style: AppTypography.secondary,
               ),
               const SizedBox(height: AppSpacing.lg),

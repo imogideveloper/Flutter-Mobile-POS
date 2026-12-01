@@ -40,9 +40,11 @@ async def daftar_paket(db: AsyncSession) -> list[PaketOut]:
     for paket in paket_rows:
         fitur_rows = (
             await db.execute(
-                select(Fitur.kode, Fitur.nama).join(PaketFitur, PaketFitur.fitur_id == Fitur.id).where(
-                    PaketFitur.paket_id == paket.id
-                )
+                select(Fitur.kode, Fitur.nama)
+                .join(PaketFitur, PaketFitur.fitur_id == Fitur.id)
+                # Fitur di luar cakupan F&B (bengkel, dealer, BPJS, dll.) tidak ditawarkan di layar
+                # Paket langganan (temuan uji HP 2026-12-01); gating-nya tidak berubah.
+                .where(PaketFitur.paket_id == paket.id, Fitur.status_dev != "tidak_relevan")
             )
         ).all()
         kode_fitur = [kode for kode, _ in fitur_rows]

@@ -140,12 +140,12 @@ class DioBackendApi implements BackendApi {
         final fitur = namaTampilanFitur(detail['fitur']?.toString() ?? '');
         final paket = detail['paket_minimal'];
         return paket != null
-            ? 'Fitur "$fitur" tersedia mulai paket $paket'
+            ? 'Fitur "$fitur" tersedia dengan berlangganan imogi POS'
             : 'Fitur "$fitur" belum tersedia di paket toko ini';
       case 'kuota_habis':
         final jenis = detail['jenis'];
         final batas = detail['batas'];
-        return 'Kuota $jenis sudah penuh (maks $batas) - upgrade paket utk menambah kuota';
+        return 'Kuota $jenis sudah penuh (maks $batas). Berlangganan imogi POS untuk tanpa batas';
       default:
         return null;
     }

@@ -20,6 +20,7 @@ satu:
 
 import base64
 import uuid
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import httpx
@@ -30,6 +31,7 @@ from app.core.config import get_settings
 from app.models.outlet import Paket, PermintaanUpgrade
 from app.schemas.langganan import AdminAktivasiLangganan, PermintaanUpgradeIn
 from app.services.audit_service import catat_audit
+from app.services.fitur_service import langganan_aktif_toko, paket_terendah, tambah_bulan
 from app.services.langganan_service import admin_aktivasi_langganan
 
 _XENDIT_BASE_URL = "https://api.xendit.co"
@@ -245,6 +247,24 @@ async def simulasikan_bayar(db: AsyncSession, permintaan: PermintaanUpgrade) -> 
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"Gagal simulasi pembayaran Xendit: {resp.text}")
 
 
+async def _berakhir_langganan_baru(db: AsyncSession, permintaan: PermintaanUpgrade) -> datetime:
+    """Langganan yang dibayar berlaku 1 bulan (bulanan) atau 12 bulan (tahunan), lalu toko
+    kembali ke Gratis seperti langganan aplikasi pada umumnya (keputusan 2026-12-01; dulu
+    berakhir=None sehingga sekali bayar berlaku selamanya). Bila toko masih punya langganan
+    berbayar yang belum habis, masa baru disambung dari tanggal berakhirnya (perpanjang lebih
+    awal tidak menghanguskan sisa hari)."""
+
+    mulai = datetime.now(UTC)
+    lama = await langganan_aktif_toko(db, permintaan.toko_id)
+    terendah = await paket_terendah(db)
+    if lama is not None and lama.berakhir is not None and terendah is not None:
+        paket_lama = await db.get(Paket, lama.paket_id)
+        berakhir_lama = lama.berakhir if lama.berakhir.tzinfo else lama.berakhir.replace(tzinfo=UTC)
+        if paket_lama is not None and paket_lama.urutan > terendah.urutan and berakhir_lama > mulai:
+            mulai = berakhir_lama
+    return tambah_bulan(mulai, 12 if permintaan.periode == "tahunan" else 1)
+
+
 async def _aktivasi_dari_permintaan(db: AsyncSession, permintaan: PermintaanUpgrade) -> None:
     """Dipanggil SETELAH dikonfirmasi lunas (dari webhook ATAU polling
     status) - sama logika aktivasi dgn jalur admin manual
@@ -252,6 +272,7 @@ async def _aktivasi_dari_permintaan(db: AsyncSession, permintaan: PermintaanUpgr
     menentukan "paket toko ini sekarang apa"."""
     if permintaan.status == "selesai":
         return  # sudah pernah diaktivasi (webhook+polling bisa datang dobel) - idempotent
+    berakhir = await _berakhir_langganan_baru(db, permintaan)
     await admin_aktivasi_langganan(
         db,
         AdminAktivasiLangganan(
@@ -259,7 +280,7 @@ async def _aktivasi_dari_permintaan(db: AsyncSession, permintaan: PermintaanUpgr
             paket_id=permintaan.paket_tujuan_id,
             jumlah_outlet=permintaan.jumlah_outlet,
             periode=permintaan.periode,
-            berakhir=None,
+            berakhir=berakhir,
         ),
     )
     permintaan.status = "selesai"

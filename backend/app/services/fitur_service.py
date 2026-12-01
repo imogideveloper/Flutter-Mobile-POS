@@ -80,6 +80,15 @@ async def paket_tertinggi(db: AsyncSession) -> Paket | None:
     ).scalars().first()
 
 
+async def paket_terendah(db: AsyncSession) -> Paket | None:
+    """Paket aktif dengan `urutan` terendah (Gratis/Free): kondisi toko tanpa langganan
+    berbayar. Langganan di atas paket ini dianggap berbayar."""
+
+    return (
+        await db.execute(select(Paket).where(Paket.aktif.is_(True)).order_by(Paket.urutan.asc()))
+    ).scalars().first()
+
+
 async def langganan_aktif_toko(db: AsyncSession, toko_id: uuid.UUID) -> Langganan | None:
     """Baris Langganan yang SUNGGUH aktif sekarang (status='aktif' DAN
     belum lewat `berakhir`) - None kalau toko efektif Gratis. Dipakai
@@ -125,6 +134,14 @@ async def paket_efektif(db: AsyncSession, toko_id: uuid.UUID) -> Paket:
     `paket_aktif_toko` langsung."""
 
     paket = await paket_aktif_toko(db, toko_id)
+    if paket is not None and not paket.aktif:
+        # Satu harga langganan (keputusan lead lewat pengguna 2026-12-01, migrasi 0036): yang
+        # dijual hanya Gratis dan satu paket berbayar (tertinggi); tingkat tengah dinonaktifkan.
+        # Toko yang masih berlangganan tingkat yang sudah nonaktif mendapat paket TERTINGGI.
+        # Pengunci fitur per tingkat tetap ada: bila tingkat diaktifkan lagi, ia berlaku lagi.
+        tertinggi = await paket_tertinggi(db)
+        if tertinggi is not None:
+            return tertinggi
     if paket is None:
         # Paket TERENDAH (urutan terkecil: Gratis/Free) - dicari lewat urutan,
         # bukan nama, supaya tidak bergantung pada katalog yang dipakai.
@@ -210,7 +227,7 @@ async def paket_minimal_untuk_fitur(db: AsyncSession, kode: str) -> str | None:
             select(Paket.nama)
             .join(PaketFitur, PaketFitur.paket_id == Paket.id)
             .join(Fitur, Fitur.id == PaketFitur.fitur_id)
-            .where(Fitur.kode == kode)
+            .where(Fitur.kode == kode, Paket.aktif.is_(True))  # tingkat yang tidak dijual lagi tidak disebut
             .order_by(Paket.urutan.asc())
             .limit(1)
         )
@@ -268,3 +285,18 @@ async def kebutuhan_fitur_toko(db: AsyncSession, toko_id: uuid.UUID) -> dict[str
         )
     ).all()
     return {kode: kebutuhan for kode, kebutuhan in baris}
+
+
+async def label_paket_toko(db: AsyncSession, toko_id: uuid.UUID) -> str:
+    """Label paket yang ditampilkan di HP (kepala menu samping): "Free trial", "Langganan", atau
+    nama paket terendah ("Gratis"). Satu harga langganan (2026-12-01): nama tingkat internal
+    seperti "Enterprise" tidak lagi ditampilkan ke pelanggan."""
+
+    trial = await trial_toko(db, toko_id)
+    if trial is not None and trial.aktif:
+        return "Free trial"
+    efektif = await paket_efektif(db, toko_id)
+    terendah = await paket_terendah(db)
+    if terendah is not None and efektif.urutan > terendah.urutan:
+        return "Langganan"
+    return "Gratis"

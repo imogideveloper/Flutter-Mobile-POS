@@ -78,7 +78,7 @@ class _FakeBackendApiPaket implements BackendApi {
       return {
         'id': 'permintaan-1',
         'qr_string': 'qr-string-permintaan-1',
-        'jumlah_bayar': '150000',
+        'jumlah_bayar': '50000',
         'status': 'baru',
       };
     }
@@ -87,7 +87,7 @@ class _FakeBackendApiPaket implements BackendApi {
         'id': 'permintaan-1',
         'bank_code': body!['bank_code'],
         'nomor_va': '88081234567890',
-        'jumlah_bayar': '150000',
+        'jumlah_bayar': '50000',
         'status': 'baru',
       };
     }
@@ -132,10 +132,10 @@ class _FakeBackendApiPaket implements BackendApi {
           'id': 'paket-pro',
           'nama': 'Pro',
           'urutan': 1,
-          'harga_bulanan': '150000',
-          'harga_tahunan': '1500000',
-          'maks_outlet': 3,
-          'maks_pengguna': 10,
+          'harga_bulanan': '50000.00',
+          'harga_tahunan': null,
+          'maks_outlet': null,
+          'maks_pengguna': null,
           'maks_produk': null,
           'kode_fitur': ['laporan_dasar', 'diskon', 'kasbon'],
           'nama_fitur': {
@@ -189,10 +189,12 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    expect(find.text('Gratis'), findsWidgets);
-    expect(find.text('AKTIF'), findsOneWidget);
-    expect(find.text('Paket aktif saat ini'), findsOneWidget);
+    expect(find.text('GRATIS'), findsOneWidget);
+    expect(find.text('Rp50.000 / bulan'), findsOneWidget);
+    expect(find.text('Berlangganan sekarang'), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const Key('paketLanggananForm.upgrade.paket-pro')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('paketLanggananForm.upgrade.paket-pro')));
     await tester.pumpAndSettle();
 
@@ -218,7 +220,8 @@ void main() {
     expect(find.text('Bayar dengan QRIS'), findsNothing);
     expect(find.text('Pembayaran berhasil'), findsOneWidget);
     expect(find.text('AKTIF'), findsOneWidget);
-    expect(find.text('Paket aktif saat ini'), findsOneWidget);
+    expect(find.text('imogi POS Langganan'), findsWidgets);
+    expect(find.text('Perpanjang 1 bulan'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 1));
@@ -244,6 +247,8 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.byKey(const Key('paketLanggananForm.upgrade.paket-pro')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('paketLanggananForm.upgrade.paket-pro')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('paketLanggananForm.metode.va.bca')));
@@ -261,7 +266,7 @@ void main() {
 
     expect(find.text('Transfer Virtual Account BCA'), findsNothing);
     expect(find.text('Pembayaran berhasil'), findsOneWidget);
-    expect(find.text('Paket aktif saat ini'), findsOneWidget);
+    expect(find.text('Perpanjang 1 bulan'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 1));
@@ -287,6 +292,8 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.byKey(const Key('paketLanggananForm.upgrade.paket-pro')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('paketLanggananForm.upgrade.paket-pro')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('paketLanggananForm.metode.qris')));
@@ -319,7 +326,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('status trial tampil: "Free trial paket Bisnis selama 4 bulan" + batas berakhir', (tester) async {
+  testWidgets('status trial tampil: "Free trial semua fitur selama 4 bulan" + batas berakhir', (tester) async {
     await bukaHalamanDenganTrial(tester, {
       'paket_efektif_nama': 'Bisnis',
       'trial_aktif': true,
@@ -330,7 +337,7 @@ void main() {
     });
 
     expect(find.byKey(const Key('paketLangganan.bannerTrial')), findsOneWidget);
-    expect(find.text('Free trial paket Bisnis selama 4 bulan'), findsOneWidget);
+    expect(find.text('Free trial semua fitur selama 4 bulan'), findsOneWidget);
     expect(find.textContaining('Batas berakhir:'), findsOneWidget);
     // Masih jauh dari akhir -> belum ada peringatan.
     expect(find.byKey(const Key('paketLangganan.peringatanTrial')), findsNothing);
@@ -362,8 +369,12 @@ void main() {
     expect(find.text('Kelola diskon'), findsOneWidget);
     expect(find.text('Pembayaran hutang (bon)'), findsOneWidget);
     expect(find.text('kasbon'), findsNothing, reason: 'kode mentah tidak lagi tampil bila server mengirim nama');
-    // Paket Gratis di fake belum punya nama_fitur (meniru server lama): tetap tampil lewat kodenya.
-    expect(find.text('laporan_dasar'), findsOneWidget);
+    // Fitur yang juga ada di Gratis tidak diulang di daftar "Hanya di Langganan".
+    expect(find.text('Laporan Penjualan (sesuai periode langganan)'), findsNothing);
+    // Perbandingan batas Gratis vs Langganan (satu harga, keputusan 2026-12-01).
+    expect(find.text('Hanya di Langganan'), findsOneWidget);
+    expect(find.text('Tanpa batas'), findsNWidgets(3));
+    expect(find.text('Semua (3)'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 1));

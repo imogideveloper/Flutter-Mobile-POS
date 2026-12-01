@@ -57,7 +57,7 @@ from app.services.checkout_service import checkout as checkout_service
 from app.services.fitur_service import (
     kebutuhan_fitur_toko,
     kode_fitur_toko,
-    paket_efektif,
+    label_paket_toko,
     semua_batas_fitur_toko,
 )
 from app.services.identitas_service import validasi_dan_tandai
@@ -715,7 +715,6 @@ async def pull(
                 )
             ]
 
-    paket = await paket_efektif(db, toko_id)
     kode_fitur = sorted(await kode_fitur_toko(db, toko_id))
     batas_fitur = await semua_batas_fitur_toko(db, toko_id)
     kebutuhan_fitur = await kebutuhan_fitur_toko(db, toko_id)
@@ -768,7 +767,7 @@ async def pull(
         tipe_order=tipe_order,
         tipe_order_pajak=tipe_order_pajak,
         pengaturan_outlet=pengaturan_outlet,
-        paket=paket.nama,
+        paket=await label_paket_toko(db, toko_id),
         logo_url=toko.logo_url if toko is not None else None,
         qris_url=toko.qris_url if toko is not None else None,
         kode_fitur=kode_fitur,

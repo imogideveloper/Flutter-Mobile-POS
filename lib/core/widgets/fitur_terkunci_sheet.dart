@@ -44,8 +44,10 @@ Future<void> tampilkanFiturTerkunciSheet(
             Text(nama, style: AppTypography.cardTitle),
             const SizedBox(height: AppSpacing.xs),
             Text(
+              // Satu harga langganan (2026-12-01): semua fitur ada di imogi POS Langganan, jadi
+              // nama tingkat paket dari server tidak lagi ditampilkan.
               paketMinimal != null
-                  ? 'Tersedia di paket $paketMinimal. Upgrade paket toko kamu untuk membuka fitur ini.'
+                  ? 'Tersedia dengan berlangganan imogi POS. Buka Lainnya > Paket langganan untuk berlangganan.'
                   : 'Fitur ini belum tersedia di paket toko kamu saat ini.',
               style: AppTypography.secondary,
             ),

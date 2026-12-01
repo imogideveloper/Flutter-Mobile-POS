@@ -10,7 +10,7 @@ import uuid
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.services.fitur_service import langganan_aktif_toko, paket_efektif, trial_toko
+from app.services.fitur_service import langganan_aktif_toko, paket_efektif, paket_terendah, trial_toko
 
 
 async def pastikan_kuota_outlet(db: AsyncSession, *, toko_id: uuid.UUID, jumlah_sekarang: int) -> None:
@@ -25,11 +25,17 @@ async def pastikan_kuota_outlet(db: AsyncSession, *, toko_id: uuid.UUID, jumlah_
     # persis seperti kuota pengguna/produk.
     langganan = await langganan_aktif_toko(db, toko_id)
     trial = await trial_toko(db, toko_id)
+    efektif = await paket_efektif(db, toko_id)
+    terendah = await paket_terendah(db)
 
     if trial is not None and trial.aktif:
         # Masa trial: kuota mengikuti paket efektif (tertinggi), bukan
         # jumlah outlet yang dibayar di langganan Gratis (selalu 1).
-        batas = (await paket_efektif(db, toko_id)).maks_outlet
+        batas = efektif.maks_outlet
+    elif langganan is not None and terendah is not None and efektif.urutan > terendah.urutan:
+        # Langganan berbayar = paket tertinggi (keputusan 2026-12-01): satu harga untuk
+        # banyak outlet, jadi kuota mengikuti paket itu, bukan jumlah_outlet yang dibayar.
+        batas = efektif.maks_outlet
     elif langganan is not None:
         batas: int | None = langganan.jumlah_outlet
     else:

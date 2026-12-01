@@ -138,3 +138,20 @@ async def test_toko_lain_tidak_bisa_lihat_langganan_toko_a(
     assert resp_b.status_code == 200
     # Masing2 toko_id berbeda -> dua Langganan row BEDA, bukan data yang sama bocor.
     assert resp_a.json()["paket_id"] != "" and resp_b.json()["paket_id"] != ""
+
+
+async def test_daftar_paket_tidak_menawarkan_fitur_di_luar_cakupan(
+    client: AsyncClient, db_session: AsyncSession, toko_a
+) -> None:
+    """Temuan uji HP 2026-12-01: layar Paket langganan menampilkan fitur bengkel/dealer/BPJS.
+    Fitur bertanda tidak_relevan tidak dikirim; fitur lain tetap."""
+    from app.models.fitur import Fitur
+
+    fitur = (await db_session.execute(select(Fitur).where(Fitur.kode == "harga_grosir"))).scalar_one()
+    fitur.status_dev = "tidak_relevan"
+    await db_session.commit()
+
+    body = (await client.get("/paket", headers=toko_a.headers)).json()
+    bisnis = next(p for p in body if p["nama"] == "Bisnis")
+    assert "harga_grosir" not in bisnis["kode_fitur"]
+    assert "kasbon" in bisnis["kode_fitur"]
