@@ -30,6 +30,7 @@ async def laporan_penjualan(
     dari: datetime = Query(...),
     sampai: datetime = Query(...),
     outlet_id: uuid.UUID | None = Query(None),
+    tz_menit: int = Query(0, ge=-840, le=840),
     toko_id: uuid.UUID = Depends(get_toko_id),
     pengguna_id: uuid.UUID = Depends(get_pengguna_id),
     role_id: uuid.UUID = Depends(get_role_id),
@@ -45,7 +46,7 @@ async def laporan_penjualan(
         await require_outlet_access(db, pengguna_id=pengguna_id, role_id=role_id, outlet_id=outlet_id)
     await laporan_service.pastikan_rentang_diizinkan(db, toko_id=toko_id, dari=dari, sampai=sampai)
     return await laporan_service.ringkasan_penjualan(
-        db, toko_id=toko_id, outlet_id=outlet_id, dari=dari, sampai=sampai
+        db, toko_id=toko_id, outlet_id=outlet_id, dari=dari, sampai=sampai, tz_menit=tz_menit
     )
 
 

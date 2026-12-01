@@ -10,6 +10,24 @@ class JamRamaiOut(BaseModel):
     total: Decimal
 
 
+class PenjualanHarianOut(BaseModel):
+    # Hari menurut jam HP (query tz_menit), sama dengan batas periode laporan di HP.
+    tanggal: date
+    total: Decimal
+
+
+class OmzetItemOut(BaseModel):
+    nama: str
+    omzet: Decimal
+
+
+class MarginProdukOut(BaseModel):
+    nama_produk: str
+    qty: Decimal
+    omzet: Decimal
+    hpp: Decimal
+
+
 class MetodeBayarPersenOut(BaseModel):
     metode_bayar_id: uuid.UUID
     nama: str
@@ -34,6 +52,12 @@ class RingkasanPenjualanOut(BaseModel):
     rata_rata: Decimal
     jam_ramai: list[JamRamaiOut]
     metode_bayar: list[MetodeBayarPersenOut]
+    # Bagian yang dulu hanya ada di laporan lokal HP (grafik per hari, tren per produk/kategori, untung per
+    # produk), supaya laporan periode lama dari server sama lengkapnya (permintaan pengguna 2026-12-01).
+    penjualan_harian: list[PenjualanHarianOut] = []
+    omzet_produk: list[OmzetItemOut] = []
+    omzet_kategori: list[OmzetItemOut] = []
+    margin_produk: list[MarginProdukOut] = []
 
 
 class ProdukTerlarisOut(BaseModel):

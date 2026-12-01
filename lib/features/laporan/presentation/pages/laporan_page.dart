@@ -198,7 +198,7 @@ class _IsiLaporan extends StatelessWidget {
             Text(
               key: const Key('laporan.dariServer'),
               'Data periode ini diambil dari server karena HP ini belum menyimpan transaksi lama. '
-              'Transaksi yang belum tersinkron belum ikut, dan grafik per hari serta margin belum tersedia.',
+              'Transaksi yang belum tersinkron dari HP lain belum ikut.',
               style: AppTypography.secondary,
             ),
             const SizedBox(height: AppSpacing.md),

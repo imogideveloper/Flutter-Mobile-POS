@@ -40,7 +40,13 @@ final ringkasanLaporanProvider = FutureProvider<RingkasanLaporan>((ref) async {
     Future<Map<String, dynamic>> penjualan(int dari, int sampai) async => (await api.getJson(
           accessToken: sesi.accessToken,
           path: '/laporan/penjualan',
-          query: {'dari': iso(dari), 'sampai': iso(sampai), 'outlet_id': sesi.outletId},
+          query: {
+            'dari': iso(dari),
+            'sampai': iso(sampai),
+            'outlet_id': sesi.outletId,
+            // Hari menurut jam HP untuk grafik per hari (2026-12-01).
+            'tz_menit': DateTime.now().timeZoneOffset.inMinutes,
+          },
         )) as Map<String, dynamic>;
     final utama = await penjualan(awalMs, akhirMs);
     if ((utama['jumlah_transaksi'] as num).toInt() == 0) return lokal;
@@ -60,6 +66,8 @@ final ringkasanLaporanProvider = FutureProvider<RingkasanLaporan>((ref) async {
       terlaris: terlaris,
       sebelumnya: sebelumnya,
       zona: DateTime.now().timeZoneOffset,
+      awalMs: awalMs,
+      akhirMs: akhirMs,
     );
   } catch (_) {
     return lokal;

@@ -1,4 +1,5 @@
 import '../../../core/network/sync_mapping.dart' show uangDariBackend;
+import '../data/laporan_repository.dart' show susunPenjualanHarian;
 import 'ringkasan_laporan.dart';
 
 /// HP hanya menyimpan transaksi yang dibuat di HP itu atau yang pernah tersinkron ke sana. Setelah masuk ulang,
@@ -14,13 +15,17 @@ bool laporanPerluDataServer({required int awalMs, required int? palingAwalLokalM
 }
 
 /// Susun RingkasanLaporan dari jawaban server (`/laporan/penjualan` dan `/laporan/produk-terlaris`).
-/// Server tidak mengirim margin per produk, penjualan harian, dan tren per produk/kategori, jadi bagian itu kosong.
+/// Penjualan per hari, tren per produk/kategori, dan untung per produk ikut dikirim server (2026-12-01); server
+/// lama yang belum mengirimnya membuat bagian itu kosong. [awalMs]/[akhirMs] = rentang periode, untuk mengisi hari
+/// tanpa penjualan dengan nol.
 /// Jam ramai dari server dalam UTC; digeser ke zona waktu HP agar sama dengan hitungan lokal.
 RingkasanLaporan ringkasanDariServer({
   required Map<String, dynamic> penjualan,
   required List<dynamic> terlaris,
   Map<String, dynamic>? sebelumnya,
   Duration zona = Duration.zero,
+  int? awalMs,
+  int? akhirMs,
 }) {
   final geserJam = zona.inHours;
   final jam = <int, int>{};
@@ -65,6 +70,33 @@ RingkasanLaporan ringkasanDariServer({
         ),
     ],
     penjualanPeriodeSebelumnya: sebelumnyaBersih,
+    penjualanHarian: awalMs == null || akhirMs == null
+        ? const []
+        : susunPenjualanHarian([
+            for (final h in (penjualan['penjualan_harian'] as List? ?? const []))
+              (
+                // "2026-11-30" = tengah malam hari itu menurut jam HP, sama dengan pengelompokan di server.
+                DateTime.parse((h as Map<String, dynamic>)['tanggal'] as String).millisecondsSinceEpoch,
+                uangDariBackend(h['total'].toString()),
+              ),
+          ], awalMs, akhirMs),
+    trenProduk: hitungTren(_omzet(penjualan['omzet_produk']), _omzet(sebelumnya?['omzet_produk'])),
+    trenKategori: hitungTren(_omzet(penjualan['omzet_kategori']), _omzet(sebelumnya?['omzet_kategori'])),
+    marginProduk: hitungMarginProduk([
+      for (final m in (penjualan['margin_produk'] as List? ?? const []))
+        BarisItemMargin(
+          nama: (m as Map<String, dynamic>)['nama_produk'] as String,
+          qty: double.parse(m['qty'].toString()),
+          omzet: uangDariBackend(m['omzet'].toString()),
+          hpp: uangDariBackend(m['hpp'].toString()),
+        ),
+    ]),
     dariServer: true,
   );
 }
+
+/// Omzet per nama dari daftar `{nama, omzet}` server; kosong bila server belum mengirimnya.
+Map<String, int> _omzet(Object? daftar) => {
+      for (final o in (daftar as List? ?? const []))
+        (o as Map<String, dynamic>)['nama'] as String: uangDariBackend(o['omzet'].toString()),
+    };

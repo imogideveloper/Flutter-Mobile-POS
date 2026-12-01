@@ -110,6 +110,61 @@ void main() {
     expect(hasil.penjualanPeriodeSebelumnya, isNull, reason: 'periode sebelumnya tanpa transaksi');
   });
 
+  test('ringkasanDariServer mengisi grafik per hari, tren produk/kategori, dan untung per produk (2026-12-01)', () {
+    final awal = DateTime(2026, 11, 28).millisecondsSinceEpoch;
+    final akhir = DateTime(2026, 12, 1).millisecondsSinceEpoch;
+    final hasil = ringkasanDariServer(
+      penjualan: {
+        'penjualan_bersih': '69000.00',
+        'laba_kotor': '46000.00',
+        'jumlah_transaksi': 3,
+        'penjualan_harian': [
+          {'tanggal': '2026-11-30', 'total': '51000.00'},
+        ],
+        'omzet_produk': [
+          {'nama': 'Kopi Susu', 'omzet': '54000.00'},
+          {'nama': 'Roti Bakar', 'omzet': '15000.00'},
+        ],
+        'omzet_kategori': [
+          {'nama': 'Minuman', 'omzet': '54000.00'},
+        ],
+        'margin_produk': [
+          {'nama_produk': 'Kopi Susu', 'qty': '3', 'omzet': '54000.00', 'hpp': '18000.00'},
+        ],
+      },
+      terlaris: const [],
+      sebelumnya: {
+        'jumlah_transaksi': 1,
+        'penjualan_bersih': '18000.00',
+        'omzet_produk': [
+          {'nama': 'Kopi Susu', 'omzet': '18000.00'},
+        ],
+      },
+      awalMs: awal,
+      akhirMs: akhir,
+    );
+    expect([for (final h in hasil.penjualanHarian) h.total], [0, 0, 51000], reason: '28, 29 kosong; 30 Nov 51.000');
+    expect(hasil.penjualanHarian.last.tanggal, DateTime(2026, 11, 30));
+    final kopi = hasil.trenProduk.firstWhere((t) => t.nama == 'Kopi Susu');
+    expect(kopi.omzet, 54000);
+    expect(kopi.omzetSebelumnya, 18000);
+    expect(hasil.trenProduk.firstWhere((t) => t.nama == 'Roti Bakar').baru, isTrue);
+    expect(hasil.trenKategori.single.nama, 'Minuman');
+    expect(hasil.marginProduk.single.laba, 36000);
+  });
+
+  test('server lama tanpa bagian baru: grafik, tren, dan untung per produk kosong (tidak galat)', () {
+    final hasil = ringkasanDariServer(
+      penjualan: {'penjualan_bersih': '1000.00', 'laba_kotor': '1000.00', 'jumlah_transaksi': 1},
+      terlaris: const [],
+      awalMs: DateTime(2026, 11, 28).millisecondsSinceEpoch,
+      akhirMs: DateTime(2026, 11, 30).millisecondsSinceEpoch,
+    );
+    expect(hasil.penjualanHarian.every((h) => h.total == 0), isTrue);
+    expect(hasil.trenProduk, isEmpty);
+    expect(hasil.marginProduk, isEmpty);
+  });
+
   ProviderContainer buat(AppDatabase db, _Api api) {
     final c = ProviderContainer(overrides: [
       appDatabaseProvider.overrideWith((ref) => db),

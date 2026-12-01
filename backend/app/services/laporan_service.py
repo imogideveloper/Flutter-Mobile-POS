@@ -7,7 +7,7 @@ HP, sini = agregat lintas-outlet/toko dari server)."""
 
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta, timezone
 from decimal import Decimal
 
 from fastapi import HTTPException, status
@@ -15,9 +15,13 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.pelanggan import Pelanggan
+from app.models.produk import Kategori, Produk
 from app.models.transaksi import ItemRefund, ItemTransaksi, MetodeBayar, Pembayaran, Refund, Shift, Transaksi
 from app.schemas.laporan import (
     JamRamaiOut,
+    MarginProdukOut,
+    OmzetItemOut,
+    PenjualanHarianOut,
     LaporanPiutangOut,
     LaporanShiftOut,
     MetodeBayarPersenOut,
@@ -265,12 +269,14 @@ async def ringkasan_penjualan(
     outlet_id: uuid.UUID | None,
     dari: datetime,
     sampai: datetime,
+    tz_menit: int = 0,
 ) -> RingkasanPenjualanOut:
     # Penjualan = selesai + refund sebagian, dikurangi refund (AT1); refund penuh dan void tidak ikut.
     penjualan_list = await transaksi_penjualan(db, toko_id, outlet_id, dari, sampai)
     transaksi_ids = [p.transaksi.id for p in penjualan_list]
 
     items = await item_penjualan(db, transaksi_ids)
+    kategori_produk = await _nama_kategori_per_produk(db, {i.item.produk_id for i in items})
     pembayaran_list = await _pembayaran_untuk_transaksi(db, transaksi_ids)
     label_metode = await _label_metode_bayar(db, toko_id)
     kas_diterima = await _kas_diterima_periode(
@@ -326,7 +332,48 @@ async def ringkasan_penjualan(
         rata_rata=rata_rata,
         jam_ramai=jam_ramai,
         metode_bayar=metode_bayar,
+        penjualan_harian=_penjualan_harian(penjualan_list, tz_menit),
+        omzet_produk=_omzet_per(items, lambda i: i.item.nama_produk),
+        omzet_kategori=_omzet_per(
+            items, lambda i: kategori_produk.get(i.item.produk_id) or "Tanpa kategori"
+        ),
+        margin_produk=_margin_produk(items),
     )
+
+
+def _penjualan_harian(penjualan_list: list[PenjualanTransaksi], tz_menit: int) -> list[PenjualanHarianOut]:
+    """Penjualan bersih per hari menurut jam HP (hari tanpa transaksi tidak dikirim; HP mengisi nol)."""
+    zona = timezone(timedelta(minutes=tz_menit))
+    total: dict[date, Decimal] = {}
+    for p in penjualan_list:
+        waktu = p.transaksi.tanggal
+        if waktu.tzinfo is None:
+            waktu = waktu.replace(tzinfo=UTC)
+        hari = waktu.astimezone(zona).date()
+        total[hari] = total.get(hari, Decimal("0")) + p.penjualan_bersih
+    return [PenjualanHarianOut(tanggal=h, total=t) for h, t in sorted(total.items())]
+
+
+def _omzet_per(items: list[ItemPenjualan], kunci) -> list[OmzetItemOut]:
+    """Omzet item (setelah refund) per nama produk atau kategori, sama dengan hitungan tren di HP."""
+    total: dict[str, Decimal] = {}
+    for i in items:
+        k = kunci(i)
+        total[k] = total.get(k, Decimal("0")) + i.subtotal
+    return [OmzetItemOut(nama=k, omzet=v) for k, v in sorted(total.items(), key=lambda e: e[1], reverse=True)]
+
+
+def _margin_produk(items: list[ItemPenjualan]) -> list[MarginProdukOut]:
+    """Omzet dan HPP per produk (bahan "Untung per produk" di HP); HPP memakai qty yang biayanya ditanggung."""
+    agregat: dict[str, dict[str, Decimal]] = {}
+    for i in items:
+        e = agregat.setdefault(
+            i.item.nama_produk, {"qty": Decimal("0"), "omzet": Decimal("0"), "hpp": Decimal("0")}
+        )
+        e["qty"] += i.qty
+        e["omzet"] += i.subtotal
+        e["hpp"] += i.item.hpp_satuan * i.qty_hpp
+    return [MarginProdukOut(nama_produk=n, **v) for n, v in agregat.items()]
 
 
 async def produk_terlaris(
@@ -480,3 +527,14 @@ async def laporan_shift(db: AsyncSession, *, toko_id: uuid.UUID, shift: Shift) -
         penjualan_bersih=penjualan_bersih,
         metode_bayar=metode_bayar,
     )
+
+
+async def _nama_kategori_per_produk(db: AsyncSession, produk_ids: set) -> dict[uuid.UUID, str]:
+    """Nama kategori per produk (untuk tren per kategori); produk tanpa kategori tidak ada di hasil."""
+    ids = {p for p in produk_ids if p is not None}
+    if not ids:
+        return {}
+    rows = await db.execute(
+        select(Produk.id, Kategori.nama).join(Kategori, Kategori.id == Produk.kategori_id).where(Produk.id.in_(ids))
+    )
+    return {pid: nama for pid, nama in rows.all()}
