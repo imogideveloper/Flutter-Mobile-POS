@@ -6,6 +6,7 @@ import '../../../../core/network/backend_exception.dart';
 import '../../../../core/network/dio_backend_api.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/pita_header.dart';
 import '../../../../core/utils/rupiah_input_formatter.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../domain/laba_rugi.dart' show isoDenganOffset;
@@ -73,38 +74,25 @@ class _RekapPajakPageState extends ConsumerState<RekapPajakPage> {
       appBar: AppBar(title: const Text('Rekap pajak')),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, 0),
-            child: SegmentedButton<_Tab>(
-              key: const Key('rekapPajak.tab'),
-              segments: const [
-                ButtonSegment(value: _Tab.pajak, label: Text('PPN / PB1')),
-                ButtonSegment(value: _Tab.pph, label: Text('PPh Final')),
-              ],
-              selected: {_tab},
-              onSelectionChanged: (s) {
-                setState(() => _tab = s.first);
-                _muat();
-              },
-            ),
+          // Pilihan jenis rekap dan rentang berupa pil di pita dongker (rancangan ulang 2026-12-02): dua baris pil
+          // dengan bentuk yang sama, lalu angka utama di pita yang menyambung.
+          PilihanPita(
+            label: const ['PPN / PB1', 'PPh Final'],
+            keys: const [Key('rekapPajak.tab.pajak'), Key('rekapPajak.tab.pph')],
+            terpilih: _tab.index,
+            onPilih: (i) {
+              setState(() => _tab = _Tab.values[i]);
+              _muat();
+            },
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.sm, AppSpacing.xl, AppSpacing.sm),
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              children: [
-                for (final r in RentangPengeluaran.values)
-                  ChoiceChip(
-                    key: Key('rekapPajak.rentang.${r.name}'),
-                    label: Text(r.label),
-                    selected: _rentang == r,
-                    onSelected: (_) {
-                      setState(() => _rentang = r);
-                      _muat();
-                    },
-                  ),
-              ],
-            ),
+          PilihanPita(
+            label: [for (final r in RentangPengeluaran.values) r.label],
+            keys: [for (final r in RentangPengeluaran.values) Key('rekapPajak.rentang.${r.name}')],
+            terpilih: RentangPengeluaran.values.indexOf(_rentang),
+            onPilih: (i) {
+              setState(() => _rentang = RentangPengeluaran.values[i]);
+              _muat();
+            },
           ),
           Expanded(child: _isi()),
         ],
@@ -136,72 +124,115 @@ class _RekapPajakPageState extends ConsumerState<RekapPajakPage> {
 
   Widget _tampilPajak(RekapPajak? r) {
     if (r == null) return const SizedBox.shrink();
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.xl),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        PitaHeader(
+          label: 'Pajak dipungut',
+          nilai: _rp(r.totalPajak),
+          nilaiKey: const Key('rekapPajak.totalPajak'),
+          keterangan: '${r.jumlahTransaksi} transaksi',
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(AppSpacing.xl),
             children: [
-              Text('Pajak dipungut', style: AppTypography.secondary),
-              Text(_rp(r.totalPajak),
-                  key: const Key('rekapPajak.totalPajak'), style: AppTypography.headerTitle.copyWith(fontSize: 22)),
-              const SizedBox(height: AppSpacing.xs),
-              Text('Service dipungut: ${_rp(r.totalService)}', key: const Key('rekapPajak.totalService')),
-              Text('${r.jumlahTransaksi} transaksi', style: AppTypography.secondary),
+              // Service charge = titipan untuk karyawan, bukan pajak (AT1, 2026-12-01): ditampilkan terpisah.
+              AppCard(
+                child: Row(
+                  children: [
+                    Expanded(child: Text('Service dipungut (titipan karyawan)', style: AppTypography.secondary)),
+                    Text(
+                      _rp(r.totalService),
+                      key: const Key('rekapPajak.totalService'),
+                      style: AppTypography.bodyEmphasis,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              if (r.baris.isEmpty)
+                Text('Belum ada pajak atau service dipungut pada rentang ini.', style: AppTypography.secondary)
+              else
+                for (final b in r.baris) ...[
+                  AppCard(
+                    key: Key('rekapPajak.baris.${b.nama}'),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${b.nama} ${b.persen % 1 == 0 ? b.persen.toInt() : b.persen}%',
+                                style: AppTypography.bodyEmphasis,
+                              ),
+                              Text(
+                                '${b.jumlahTransaksi} transaksi${b.service ? ' · service' : ''}',
+                                style: AppTypography.secondary,
+                              ),
+                            ],
+                          ),
+                        ),
+                        Text(_rp(b.total), style: AppTypography.bodyEmphasis),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                ],
+              const SizedBox(height: AppSpacing.md),
+              Text('Hanya rekap untuk pencatatan, bukan pelaporan pajak resmi.', style: AppTypography.secondary),
             ],
           ),
         ),
-        const SizedBox(height: AppSpacing.md),
-        if (r.baris.isEmpty)
-          Text('Belum ada pajak atau service dipungut pada rentang ini.', style: AppTypography.secondary)
-        else
-          for (final b in r.baris)
-            ListTile(
-              key: Key('rekapPajak.baris.${b.nama}'),
-              contentPadding: EdgeInsets.zero,
-              title: Text('${b.nama} ${b.persen % 1 == 0 ? b.persen.toInt() : b.persen}%'),
-              subtitle: Text('${b.jumlahTransaksi} transaksi${b.service ? ' · service' : ''}'),
-              trailing: Text(_rp(b.total), style: AppTypography.bodyEmphasis),
-            ),
-        const SizedBox(height: AppSpacing.md),
-        Text('Hanya rekap untuk pencatatan, bukan pelaporan pajak resmi.', style: AppTypography.secondary),
       ],
     );
   }
 
   Widget _tampilPph(PphFinal? p) {
     if (p == null) return const SizedBox.shrink();
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.xl),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        PitaHeader(
+          label: 'Estimasi PPh Final (${p.tarifPersen}%)',
+          nilai: _rp(p.pphTerutang),
+          nilaiKey: const Key('rekapPajak.pph'),
+          keterangan: 'Peredaran bruto: ${_rp(p.omzet)}',
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(AppSpacing.xl),
             children: [
-              Text('Estimasi PPh Final (${p.tarifPersen}%)', style: AppTypography.secondary),
-              Text(_rp(p.pphTerutang),
-                  key: const Key('rekapPajak.pph'), style: AppTypography.headerTitle.copyWith(fontSize: 22)),
-              const SizedBox(height: AppSpacing.xs),
-              Text('Peredaran bruto: ${_rp(p.omzet)}', key: const Key('rekapPajak.omzet')),
+              for (final b in p.perBulan) ...[
+                AppCard(
+                  key: Key('rekapPajak.bulan.${b.bulan}'),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(b.bulan, style: AppTypography.bodyEmphasis),
+                            Text('Omzet ${_rp(b.omzet)}', style: AppTypography.secondary),
+                          ],
+                        ),
+                      ),
+                      Text(_rp(b.pph), style: AppTypography.bodyEmphasis),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+              ],
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                'Perkiraan sederhana: tarif x peredaran bruto (penjualan sebelum pajak). Ambang peredaran yang '
+                'dibebaskan dan status wajib pajak belum dihitung. Konsultasikan dengan konsultan pajak.',
+                key: const Key('rekapPajak.catatan'),
+                style: AppTypography.secondary,
+              ),
             ],
           ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        for (final b in p.perBulan)
-          ListTile(
-            key: Key('rekapPajak.bulan.${b.bulan}'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(b.bulan),
-            subtitle: Text('Omzet ${_rp(b.omzet)}'),
-            trailing: Text(_rp(b.pph), style: AppTypography.bodyEmphasis),
-          ),
-        const SizedBox(height: AppSpacing.md),
-        Text(
-          'Perkiraan sederhana: tarif x peredaran bruto (penjualan sebelum pajak). Ambang peredaran yang '
-          'dibebaskan dan status wajib pajak belum dihitung. Konsultasikan dengan konsultan pajak.',
-          key: const Key('rekapPajak.catatan'),
-          style: AppTypography.secondary,
         ),
       ],
     );

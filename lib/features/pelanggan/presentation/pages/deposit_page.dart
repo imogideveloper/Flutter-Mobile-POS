@@ -9,9 +9,9 @@ import '../../../../core/network/dio_backend_api.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/rupiah_input_formatter.dart';
-import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/pita_header.dart';
 import '../../domain/pelanggan.dart';
 import '../providers/pelanggan_providers.dart';
 
@@ -161,43 +161,50 @@ class _DepositPageState extends ConsumerState<DepositPage> {
           ? const Center(child: CircularProgressIndicator())
           : _error != null
               ? EmptyState(icon: Icons.cloud_off_outlined, message: _error!)
-              : ListView(
+              // Total deposit di pita dongker (rancangan ulang 2026-12-02), lalu saldo per pelanggan.
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    PitaHeader(
+                      label: 'Pendapatan diterima di muka',
+                      nilai: _rp(_total),
+                      nilaiKey: const Key('deposit.total'),
+                      keterangan: '${_saldo.length} pelanggan punya saldo',
+                    ),
+                    Expanded(child: ListView(
                   padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xl, AppSpacing.xl, 96),
                   children: [
-                    AppCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Pendapatan diterima di muka', style: AppTypography.secondary),
-                          Text(_rp(_total), key: const Key('deposit.total'), style: AppTypography.cardTitle),
-                          Text('${_saldo.length} pelanggan punya saldo', style: AppTypography.secondary),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
                     if (_saldo.isEmpty)
                       const Padding(
                         padding: EdgeInsets.all(AppSpacing.xl),
                         child: Text('Belum ada saldo deposit. Tekan "Catat deposit" untuk top-up.'),
                       ),
+                    // Satu kartu per pelanggan (rancangan ulang 2026-12-02), bukan daftar polos.
                     for (final s in _saldo)
-                      ListTile(
-                        key: Key('deposit.baris.${s.pelangganId}'),
-                        title: Text(s.nama),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(_rp(s.saldo), style: AppTypography.cardTitle),
-                            IconButton(
-                              key: Key('deposit.riwayat.${s.pelangganId}'),
-                              tooltip: 'Riwayat',
-                              onPressed: () => _riwayat(s),
-                              icon: const Icon(Icons.history),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                        child: Card(
+                          child: ListTile(
+                            key: Key('deposit.baris.${s.pelangganId}'),
+                            title: Text(s.nama),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(_rp(s.saldo), style: AppTypography.cardTitle),
+                                IconButton(
+                                  key: Key('deposit.riwayat.${s.pelangganId}'),
+                                  tooltip: 'Riwayat',
+                                  onPressed: () => _riwayat(s),
+                                  icon: const Icon(Icons.history),
+                                ),
+                              ],
                             ),
-                          ],
+                            onTap: () => _catat(pelangganId: s.pelangganId),
+                          ),
                         ),
-                        onTap: () => _catat(pelangganId: s.pelangganId),
                       ),
+                  ],
+                )),
                   ],
                 ),
     );

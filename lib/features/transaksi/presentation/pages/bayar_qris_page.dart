@@ -9,6 +9,7 @@ import '../../../../core/providers/session_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/gaya_tombol.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../pelanggan/presentation/providers/pelanggan_providers.dart';
@@ -298,6 +299,7 @@ class _BayarQrisPageState extends ConsumerState<BayarQrisPage> {
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: FilledButton(
+                      style: tombolEmas,
                       onPressed: _memproses || !_sudahCekDanaMasuk
                           ? null
                           : () => _cekStatus(total),

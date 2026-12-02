@@ -8,10 +8,12 @@ import '../../../../core/providers/session_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/gaya_tombol.dart';
 import '../../../../core/utils/rupiah_input_formatter.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/pita_header.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../shift/presentation/providers/shift_providers.dart';
 import '../../data/local/tables/metode_bayar_table.dart' show MetodeBayarTipe;
@@ -54,16 +56,28 @@ class OrderBelumDibayarPage extends ConsumerWidget {
             );
           }
           final total = daftar.fold<int>(0, (a, t) => a + t.sisaTagihan);
-          return ListView(
-            key: const Key('orderBelumDibayar.daftar'),
-            padding: const EdgeInsets.all(AppSpacing.xl),
+          // Pita dongker (rancangan ulang 2026-12-02): total yang masih harus dibayar dan jumlah order.
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('${daftar.length} order, total ${_rupiah.format(total)}', style: AppTypography.secondary),
-              const SizedBox(height: AppSpacing.md),
-              for (final t in daftar) ...[
-                _KartuOrder(order: t),
-                const SizedBox(height: AppSpacing.sm),
-              ],
+              PitaHeader(
+                label: 'Menunggu pembayaran',
+                nilai: _rupiah.format(total),
+                nilaiKey: const Key('orderBelumDibayar.total'),
+                keterangan: '${daftar.length} order',
+              ),
+              Expanded(
+                child: ListView(
+                  key: const Key('orderBelumDibayar.daftar'),
+                  padding: const EdgeInsets.all(AppSpacing.xl),
+                  children: [
+                    for (final t in daftar) ...[
+                      _KartuOrder(order: t),
+                      const SizedBox(height: AppSpacing.sm),
+                    ],
+                  ],
+                ),
+              ),
             ],
           );
         },
@@ -106,6 +120,7 @@ class _KartuOrder extends ConsumerWidget {
             ),
           ),
           FilledButton(
+            style: tombolEmas,
             key: Key('orderBelumDibayar.bayar.${order.id}'),
             onPressed: () => showModalBottomSheet<void>(
               context: context,
@@ -226,6 +241,7 @@ class _SheetBayarState extends ConsumerState<_SheetBayar> {
             ),
             const SizedBox(height: AppSpacing.lg),
             FilledButton(
+              style: tombolEmas,
               key: const Key('orderBelumDibayar.catat'),
               onPressed: _menyimpan ? null : () => _catat(metode),
               child: Text(_menyimpan ? 'Menyimpan...' : 'Catat pembayaran'),

@@ -9,6 +9,7 @@ import '../../../../core/network/dio_backend_api.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/pita_header.dart';
 import '../../../../core/utils/id_generator.dart';
 import '../../../../core/utils/rupiah_input_formatter.dart';
 import '../../../../core/widgets/app_card.dart';
@@ -104,27 +105,21 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
         key: const Key('pengeluaran.tambah'),
         onPressed: _tambah,
         tooltip: 'Catat pengeluaran',
+        backgroundColor: AppColors.accentGold, // tombol emas (tema 2026-11-30)
+        foregroundColor: AppColors.onAccentGold,
         child: const Icon(Icons.add),
       ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, AppSpacing.sm),
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              children: [
-                for (final r in RentangPengeluaran.values)
-                  ChoiceChip(
-                    key: Key('pengeluaran.rentang.${r.name}'),
-                    label: Text(r.label),
-                    selected: _rentang == r,
-                    onSelected: (_) {
-                      setState(() => _rentang = r);
-                      _muat();
-                    },
-                  ),
-              ],
-            ),
+          // Pilihan rentang berupa pil emas di pita dongker (rancangan ulang 2026-12-02).
+          PilihanPita(
+            label: [for (final r in RentangPengeluaran.values) r.label],
+            keys: [for (final r in RentangPengeluaran.values) Key('pengeluaran.rentang.${r.name}')],
+            terpilih: RentangPengeluaran.values.indexOf(_rentang),
+            onPilih: (i) {
+              setState(() => _rentang = RentangPengeluaran.values[i]);
+              _muat();
+            },
           ),
           Expanded(child: _isi(data)),
         ],
@@ -152,17 +147,23 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
     if (data == null || data.item.isEmpty) {
       return const EmptyState(icon: Icons.receipt_outlined, message: 'Belum ada pengeluaran pada rentang ini');
     }
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, 96),
+    // Total di pita dongker menyambung pilihan rentang (rancangan ulang 2026-12-02), rincian di kartu di bawahnya.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PitaHeader(
+          label: 'Total pengeluaran',
+          nilai: 'Rp ${formatRupiahDigits(data.total)}',
+          nilaiKey: const Key('pengeluaran.total'),
+          keterangan: '${data.item.length} catatan',
+        ),
+        Expanded(child: ListView(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xl, AppSpacing.xl, 96),
       children: [
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Total pengeluaran', style: AppTypography.secondary),
-              Text('Rp ${formatRupiahDigits(data.total)}',
-                  key: const Key('pengeluaran.total'), style: AppTypography.headerTitle.copyWith(fontSize: 22)),
-              const SizedBox(height: AppSpacing.sm),
               for (final e in data.perKategori.entries)
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
@@ -177,29 +178,36 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
           ),
         ),
         const SizedBox(height: AppSpacing.md),
+        // Satu kartu per catatan pengeluaran (rancangan ulang 2026-12-02), bukan daftar polos.
         for (final item in data.item)
-          ListTile(
-            key: Key('pengeluaran.item.${item.id}'),
-            contentPadding: EdgeInsets.zero,
-            onTap: () => _tambah(ubah: item),
-            title: Text(labelKategoriPengeluaran(item.kategori)),
-            subtitle: Text([
-              DateFormat('d MMM yyyy', 'id_ID').format(DateTime.parse(item.tanggal)),
-              if (item.catatan != null && item.catatan!.isNotEmpty) item.catatan!,
-            ].join(' · ')),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('Rp ${formatRupiahDigits(item.jumlah)}', style: AppTypography.bodyEmphasis),
-                IconButton(
-                  key: Key('pengeluaran.hapus.${item.id}'),
-                  tooltip: 'Hapus',
-                  icon: const Icon(Icons.delete_outline, color: AppColors.dangerText),
-                  onPressed: () => _hapus(item),
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            child: Card(
+              child: ListTile(
+                key: Key('pengeluaran.item.${item.id}'),
+                onTap: () => _tambah(ubah: item),
+                title: Text(labelKategoriPengeluaran(item.kategori)),
+                subtitle: Text([
+                  DateFormat('d MMM yyyy', 'id_ID').format(DateTime.parse(item.tanggal)),
+                  if (item.catatan != null && item.catatan!.isNotEmpty) item.catatan!,
+                ].join(' · ')),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Rp ${formatRupiahDigits(item.jumlah)}', style: AppTypography.bodyEmphasis),
+                    IconButton(
+                      key: Key('pengeluaran.hapus.${item.id}'),
+                      tooltip: 'Hapus',
+                      icon: const Icon(Icons.delete_outline, color: AppColors.dangerText),
+                      onPressed: () => _hapus(item),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
+      ],
+    )),
       ],
     );
   }

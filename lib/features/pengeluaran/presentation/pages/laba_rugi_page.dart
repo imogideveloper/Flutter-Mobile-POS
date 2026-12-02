@@ -7,6 +7,7 @@ import '../../../../core/network/dio_backend_api.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/pita_header.dart';
 import '../../../../core/utils/rupiah_input_formatter.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../domain/laba_rugi.dart';
@@ -66,23 +67,15 @@ class _LabaRugiPageState extends ConsumerState<LabaRugiPage> {
       appBar: AppBar(title: const Text('Laba rugi')),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, AppSpacing.sm),
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              children: [
-                for (final r in RentangPengeluaran.values)
-                  ChoiceChip(
-                    key: Key('labaRugi.rentang.${r.name}'),
-                    label: Text(r.label),
-                    selected: _rentang == r,
-                    onSelected: (_) {
-                      setState(() => _rentang = r);
-                      _muat();
-                    },
-                  ),
-              ],
-            ),
+          // Pilihan rentang berupa pil emas di pita dongker (rancangan ulang 2026-12-02).
+          PilihanPita(
+            label: [for (final r in RentangPengeluaran.values) r.label],
+            keys: [for (final r in RentangPengeluaran.values) Key('labaRugi.rentang.${r.name}')],
+            terpilih: RentangPengeluaran.values.indexOf(_rentang),
+            onPilih: (i) {
+              setState(() => _rentang = RentangPengeluaran.values[i]);
+              _muat();
+            },
           ),
           Expanded(child: _isi()),
         ],
@@ -109,27 +102,20 @@ class _LabaRugiPageState extends ConsumerState<LabaRugiPage> {
     }
     final d = _data;
     if (d == null) return const SizedBox.shrink();
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.xl),
+    // Laba bersih di pita dongker menyambung pilihan rentang (rancangan ulang 2026-12-02); rugi diberi lencana.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(d.rugi ? 'Rugi bersih' : 'Laba bersih', style: AppTypography.secondary),
-              Text(
-                '${d.rugi ? '-' : ''}Rp ${formatRupiahDigits(d.labaBersih.abs())}',
-                key: const Key('labaRugi.labaBersih'),
-                style: AppTypography.headerTitle.copyWith(
-                  fontSize: 24,
-                  color: d.rugi ? AppColors.dangerText : AppColors.primaryDark,
-                ),
-              ),
-              Text('${d.jumlahTransaksi} transaksi', style: AppTypography.secondary),
-            ],
-          ),
+        PitaHeader(
+          label: d.rugi ? 'Rugi bersih' : 'Laba bersih',
+          nilai: '${d.rugi ? '-' : ''}Rp ${formatRupiahDigits(d.labaBersih.abs())}',
+          nilaiKey: const Key('labaRugi.labaBersih'),
+          keterangan: '${d.jumlahTransaksi} transaksi',
+          lencana: d.rugi ? const LencanaPita('RUGI', emas: false) : null,
         ),
-        const SizedBox(height: AppSpacing.md),
+        Expanded(child: ListView(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xl, AppSpacing.xl, AppSpacing.xl),
+      children: [
         AppCard(
           child: Column(
             children: [
@@ -161,6 +147,8 @@ class _LabaRugiPageState extends ConsumerState<LabaRugiPage> {
           key: const Key('labaRugi.catatan'),
           style: AppTypography.secondary,
         ),
+      ],
+    )),
       ],
     );
   }

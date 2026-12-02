@@ -58,6 +58,9 @@ class _PelangganListPageState extends ConsumerState<PelangganListPage> {
         onPressed: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (context) => const PelangganFormPage()),
         ),
+        backgroundColor: AppColors.accentGold, // tombol emas (tema 2026-11-30)
+        foregroundColor: AppColors.onAccentGold,
+        shape: const StadiumBorder(),
         icon: const Icon(Icons.add),
         label: const Text('Pelanggan'),
       ),
@@ -76,15 +79,23 @@ class _PelangganListPageState extends ConsumerState<PelangganListPage> {
 
           return Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.xl, AppSpacing.md, AppSpacing.xl, 0),
+              // Kolom cari berupa pil putih di pita dongker yang menyambung header (rancangan ulang 2026-12-02,
+              // sama dengan Riwayat dan Produk).
+              Container(
+                color: AppColors.primary,
+                padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.md),
                 child: TextField(
                   controller: _cariController,
                   onChanged: (value) => setState(() => _kata = value),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     hintText: 'Nama atau nomor HP',
-                    prefixIcon: Icon(Icons.search),
+                    prefixIcon: const Icon(Icons.search),
+                    isDense: true,
+                    filled: true,
+                    fillColor: AppColors.surface,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide.none),
+                    enabledBorder:
+                        OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide.none),
                   ),
                 ),
               ),

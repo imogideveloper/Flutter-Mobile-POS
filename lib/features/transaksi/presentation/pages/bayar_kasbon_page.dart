@@ -7,6 +7,7 @@ import '../../../../core/providers/session_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/gaya_tombol.dart';
 import '../../../../core/utils/rupiah_input_formatter.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_toast.dart';
@@ -305,6 +306,7 @@ class _BayarKasbonPageState extends ConsumerState<BayarKasbonPage> {
               SizedBox(
                 height: 54,
                 child: FilledButton(
+                      style: tombolEmas,
                   key: const Key('bayarKasbonForm.simpan'),
                   onPressed: _menyimpan ? null : () => _simpan(total),
                   child: Text(_menyimpan ? 'Memproses...' : 'Catat kasbon'),

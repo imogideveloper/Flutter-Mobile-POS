@@ -35,8 +35,10 @@ void main() {
     await tester.tap(find.text('Mulai shift'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Shift sedang berjalan'), findsOneWidget);
-    expect(find.text('Rp100.000'), findsOneWidget);
+    expect(find.text('SHIFT TERBUKA'), findsOneWidget);
+    // Pita dongker (2026-12-02): perkiraan uang di laci = modal awal; modal awal juga tampil di rincian.
+    expect((tester.widget(find.byKey(const Key('shiftPage.kasSeharusnya'))) as Text).data, 'Rp100.000');
+    expect(find.text('Rp100.000'), findsNWidgets(2));
 
     await tester.tap(find.text('Catat Kas Masuk/Keluar'));
     await tester.pumpAndSettle();
@@ -47,7 +49,9 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Shift sedang berjalan'), findsOneWidget);
+    expect(find.text('SHIFT TERBUKA'), findsOneWidget);
+    expect((tester.widget(find.byKey(const Key('shiftPage.kasSeharusnya'))) as Text).data, 'Rp80.000',
+        reason: 'modal 100.000 - kas keluar 20.000');
     // Kas yang baru dicatat tampil di layar Shift (AT8): kasir bisa memeriksanya.
     expect(find.byKey(const Key('shiftPage.daftarKas')), findsOneWidget);
     expect(find.textContaining('Beli plastik'), findsOneWidget);

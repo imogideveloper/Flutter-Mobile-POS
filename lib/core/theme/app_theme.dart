@@ -104,13 +104,15 @@ abstract final class AppTheme {
       ),
       // Komponen berikut dulu jatuh ke gaya bawaan Material (mint, sudut berbeda) sehingga tidak serasi
       // dengan tombol utama. Disamakan di sini supaya seluruh aplikasi satu bahasa visual.
+      // Tombol tambah berwarna emas di semua layar daftar (rancangan ulang 2026-12-02), sama dengan Produk,
+      // Pelanggan, Stok, dan Pengeluaran; bentuk pil mengikuti motif bulat logo.
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.surface,
+        backgroundColor: AppColors.accentGold,
+        foregroundColor: AppColors.onAccentGold,
         elevation: 2,
         highlightElevation: 4,
-        extendedTextStyle: AppTypography.bodyEmphasis.copyWith(color: AppColors.surface),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
+        extendedTextStyle: AppTypography.bodyEmphasis.copyWith(color: AppColors.onAccentGold),
+        shape: const StadiumBorder(),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.surface,

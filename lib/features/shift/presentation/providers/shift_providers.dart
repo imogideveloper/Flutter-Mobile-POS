@@ -32,3 +32,10 @@ final namaPenggunaProvider = FutureProvider.family<String?, String>((ref, penggu
   final pengguna = await ref.watch(penggunaDaoProvider).cariById(penggunaId);
   return pengguna?.nama;
 });
+
+/// Perkiraan uang di laci saat ini (modal + tunai masuk + kas masuk - kas keluar - refund tunai), aturan yang sama
+/// dengan form Tutup shift. Dihitung ulang saat kas masuk/keluar berubah atau layar dibuka lagi.
+final kasSeharusnyaSaatIniProvider = FutureProvider.autoDispose.family<int, String>((ref, shiftId) {
+  ref.watch(kasShiftProvider(shiftId));
+  return ref.watch(shiftRepositoryProvider).hitungKasSeharusnya(shiftId);
+});

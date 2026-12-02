@@ -10,8 +10,8 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/fitur_terkunci.dart';
+import '../../../../core/widgets/pita_header.dart';
 import '../../../../core/widgets/section_header.dart';
-import '../../data/local/tables/mutasi_stok_table.dart' show MutasiJenis;
 import '../../domain/mutasi_item.dart';
 import '../../domain/riwayat_mutasi.dart';
 import 'riwayat_mutasi_stok_page.dart' show RiwayatMutasiArgs;
@@ -48,6 +48,8 @@ class StokListPage extends ConsumerWidget {
       floatingActionButton: FloatingActionButton(
         onPressed: () => context.push('/stok/catat'),
         tooltip: 'Catat mutasi stok',
+        backgroundColor: AppColors.accentGold, // tombol emas (tema 2026-11-30)
+        foregroundColor: AppColors.onAccentGold,
         child: const Icon(Icons.add),
       ),
       body: stokOutlet.when(
@@ -60,7 +62,17 @@ class StokListPage extends ConsumerWidget {
           }
           final menipis = items.where((i) => i.stokMenipis).toList();
 
-          return ListView(
+          // Pita dongker (rancangan ulang 2026-12-02): jumlah produk berstok dan yang perlu diisi ulang.
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PitaHeader(
+                label: 'Produk berstok',
+                nilai: '${items.length}',
+                nilaiKey: const Key('stok.jumlahProduk'),
+                keterangan: menipis.isEmpty ? 'Semua stok aman' : '${menipis.length} perlu diisi ulang',
+              ),
+              Expanded(child: ListView(
             padding: const EdgeInsets.all(AppSpacing.xl),
             children: [
               if (menipis.isNotEmpty) ...[
@@ -117,6 +129,8 @@ class StokListPage extends ConsumerWidget {
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (error, stackTrace) => Text('Gagal memuat mutasi: $error'),
               ),
+            ],
+          )),
             ],
           );
         },

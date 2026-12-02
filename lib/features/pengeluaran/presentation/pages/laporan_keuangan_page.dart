@@ -107,30 +107,40 @@ class _LaporanKeuanganPageState extends ConsumerState<LaporanKeuanganPage> {
     final bulanIni = DateTime(DateTime.now().year, DateTime.now().month);
     return Scaffold(
       appBar: AppBar(title: const Text('Laporan keuangan')),
-      body: ListView(
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Pemilih bulan di pita dongker menyambung header (rancangan ulang 2026-12-02).
+          Container(
+            color: AppColors.primary,
+            padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.sm),
+            child: Row(
+              children: [
+                IconButton(
+                  key: const Key('laporanKeuangan.bulanSebelumnya'),
+                  color: Colors.white,
+                  icon: const Icon(Icons.chevron_left),
+                  onPressed: () => setState(() => _bulan = DateTime(_bulan.year, _bulan.month - 1)),
+                ),
+                Expanded(
+                  child: Text(
+                    DateFormat('MMMM yyyy', 'id_ID').format(_bulan),
+                    textAlign: TextAlign.center,
+                    style: AppTypography.bodyEmphasis.copyWith(color: Colors.white, fontSize: 16),
+                  ),
+                ),
+                IconButton(
+                  color: Colors.white,
+                  disabledColor: AppColors.onPrimaryMuted,
+                  icon: const Icon(Icons.chevron_right),
+                  onPressed: _bulan == bulanIni ? null : () => setState(() => _bulan = DateTime(_bulan.year, _bulan.month + 1)),
+                ),
+              ],
+            ),
+          ),
+          Expanded(child: ListView(
         padding: const EdgeInsets.all(AppSpacing.xl),
         children: [
-          Row(
-            children: [
-              IconButton(
-                key: const Key('laporanKeuangan.bulanSebelumnya'),
-                icon: const Icon(Icons.chevron_left),
-                onPressed: () => setState(() => _bulan = DateTime(_bulan.year, _bulan.month - 1)),
-              ),
-              Expanded(
-                child: Text(
-                  DateFormat('MMMM yyyy', 'id_ID').format(_bulan),
-                  textAlign: TextAlign.center,
-                  style: AppTypography.bodyEmphasis,
-                ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.chevron_right),
-                onPressed: _bulan == bulanIni ? null : () => setState(() => _bulan = DateTime(_bulan.year, _bulan.month + 1)),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
           ...data.when(
             loading: () => [const Center(child: CircularProgressIndicator())],
             error: (e, _) => [
@@ -143,6 +153,8 @@ class _LaporanKeuanganPageState extends ConsumerState<LaporanKeuanganPage> {
             ],
             data: (d) => _isi(d, DateFormat('MMMM yyyy', 'id_ID').format(_bulan)),
           ),
+        ],
+      )),
         ],
       ),
     );
@@ -267,6 +279,7 @@ class _Kalimat extends StatelessWidget {
       child: Row(
         children: [
           Expanded(child: Text(label, style: AppTypography.body)),
+          const SizedBox(width: AppSpacing.md), // jarak, supaya label panjang tidak menempel ke angka
           Text(
             formatRupiahLk(jumlah),
             style: AppTypography.bodyEmphasis.copyWith(color: positif ? AppColors.primary : AppColors.dangerText),

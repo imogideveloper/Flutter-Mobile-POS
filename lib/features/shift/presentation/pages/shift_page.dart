@@ -7,6 +7,8 @@ import '../../../../core/providers/session_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/gaya_tombol.dart';
+import '../../../../core/widgets/pita_header.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/empty_state.dart';
@@ -45,9 +47,11 @@ class _ShiftTertutup extends StatelessWidget {
     return EmptyState(
       icon: Icons.schedule_outlined,
       message: 'Tidak ada shift terbuka di outlet ini',
-      action: AppPrimaryButton(
-        label: 'Buka Shift',
+      action: FilledButton(
+        key: const Key('shiftPage.bukaShift'),
+        style: tombolEmas.copyWith(minimumSize: const WidgetStatePropertyAll(Size(220, 48))),
         onPressed: () => context.push('/shift/buka'),
+        child: const Text('Buka Shift'),
       ),
     );
   }
@@ -63,7 +67,20 @@ class _ShiftTerbuka extends ConsumerWidget {
     final dibukaPada = DateTime.fromMillisecondsSinceEpoch(shift.dibukaPada, isUtc: true).toLocal();
     final namaKasir = ref.watch(namaPenggunaProvider(shift.penggunaId)).value ?? '-';
 
-    return Padding(
+    final kas = ref.watch(kasSeharusnyaSaatIniProvider(shift.id));
+
+    // Pita dongker berisi perkiraan uang di laci (rancangan ulang 2026-12-02), lalu rincian dan aksi.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PitaHeader(
+          label: 'Uang di laci (perkiraan)',
+          nilai: kas.maybeWhen(data: _formatRupiah.format, orElse: () => '...'),
+          keterangan: 'Modal awal + tunai masuk + kas masuk - kas keluar - refund tunai',
+          lencana: const LencanaPita('SHIFT TERBUKA'),
+          nilaiKey: const Key('shiftPage.kasSeharusnya'),
+        ),
+        Expanded(child: Padding(
       padding: const EdgeInsets.all(AppSpacing.xl),
       child: ListView(
         children: [
@@ -71,21 +88,6 @@ class _ShiftTerbuka extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 10,
-                      height: 10,
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Text('Shift sedang berjalan', style: AppTypography.cardTitle),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.md),
                 _BarisInfo(label: 'Kasir', value: namaKasir, key: const Key('shiftPage.namaKasir')),
                 const SizedBox(height: AppSpacing.xs),
                 _BarisInfo(label: 'Dibuka', value: _formatWaktu.format(dibukaPada)),
@@ -96,9 +98,11 @@ class _ShiftTerbuka extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.xl),
           _DaftarKas(shiftId: shift.id),
-          AppPrimaryButton(
-            label: 'Catat Kas Masuk/Keluar',
+          FilledButton(
+            key: const Key('shiftPage.catatKas'),
+            style: tombolEmas.copyWith(minimumSize: const WidgetStatePropertyAll(Size.fromHeight(48))),
             onPressed: () => context.push('/shift/kas', extra: shift.id),
+            child: const Text('Catat Kas Masuk/Keluar'),
           ),
           const SizedBox(height: AppSpacing.sm),
           AppSecondaryButton(
@@ -108,6 +112,8 @@ class _ShiftTerbuka extends ConsumerWidget {
           ),
         ],
       ),
+    )),
+      ],
     );
   }
 }

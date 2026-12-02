@@ -10,6 +10,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/rupiah_input_formatter.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/pita_header.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../domain/pengeluaran.dart';
@@ -156,23 +157,25 @@ class _AnggaranPageState extends ConsumerState<AnggaranPage> {
         label: const Text('Atur anggaran'),
       ),
       body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              IconButton(
-                key: const Key('anggaran.sebelumnya'),
-                onPressed: () => _gantiBulan(-1),
-                icon: const Icon(Icons.chevron_left),
-              ),
-              Text(bulanIso(_bulan), key: const Key('anggaran.bulan'), style: AppTypography.cardTitle),
-              IconButton(
-                key: const Key('anggaran.berikutnya'),
-                onPressed: () => _gantiBulan(1),
-                icon: const Icon(Icons.chevron_right),
-              ),
-            ],
+          // Pemilih bulan di pita dongker, lalu proyeksi sebagai angka utama (rancangan ulang 2026-12-02).
+          PemilihBulanPita(
+            teks: bulanIso(_bulan),
+            teksKey: const Key('anggaran.bulan'),
+            sebelumnyaKey: const Key('anggaran.sebelumnya'),
+            berikutnyaKey: const Key('anggaran.berikutnya'),
+            onSebelumnya: () => _gantiBulan(-1),
+            onBerikutnya: () => _gantiBulan(1),
           ),
+          if (!_memuat && _error == null)
+            PitaHeader(
+              label: 'Selisih kasar proyeksi akhir bulan',
+              nilai: _fmt(_rp(_ringkas['arus_kas_proyeksi'])),
+              nilaiKey: const Key('anggaran.arusKas'),
+              keterangan: 'Penjualan ${_fmt(_rp(_ringkas['penjualan_proyeksi']))} · '
+                  'Biaya ${_fmt(_rp(_ringkas['total_proyeksi']))}',
+            ),
           TextButton.icon(
             key: const Key('anggaran.salin'),
             onPressed: _salin,
@@ -187,26 +190,10 @@ class _AnggaranPageState extends ConsumerState<AnggaranPage> {
                     : ListView(
                         padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, 96),
                         children: [
-                          AppCard(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('Proyeksi akhir bulan', style: AppTypography.secondary),
-                                Text('Penjualan ${_fmt(_rp(_ringkas['penjualan_proyeksi']))}',
-                                    key: const Key('anggaran.proyeksiPenjualan')),
-                                Text('Biaya ${_fmt(_rp(_ringkas['total_proyeksi']))}'),
-                                Text(
-                                  'Selisih kasar ${_fmt(_rp(_ringkas['arus_kas_proyeksi']))}',
-                                  key: const Key('anggaran.arusKas'),
-                                  style: AppTypography.cardTitle,
-                                ),
-                                Text(
-                                  'Hari ke-${_ringkas['hari_berjalan']} dari ${_ringkas['jumlah_hari']}. '
-                                  'Perkiraan linear, bukan laporan arus kas akuntansi.',
-                                  style: AppTypography.secondary,
-                                ),
-                              ],
-                            ),
+                          Text(
+                            'Hari ke-${_ringkas['hari_berjalan']} dari ${_ringkas['jumlah_hari']}. '
+                            'Perkiraan linear, bukan laporan arus kas akuntansi.',
+                            style: AppTypography.secondary,
                           ),
                           const SizedBox(height: AppSpacing.md),
                           if (_baris.isEmpty)

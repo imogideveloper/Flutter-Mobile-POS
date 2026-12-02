@@ -17,6 +17,7 @@ import '../../../../core/utils/rupiah_input_formatter.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/pita_header.dart';
 import '../../../produk/domain/produk.dart';
 import '../../../produk/presentation/providers/produk_providers.dart';
 
@@ -201,24 +202,19 @@ class PembelianPage extends ConsumerWidget {
         data: (d) {
           final namaPemasok = {for (final s in d.pemasok) s.id: s.nama};
           final utang = d.pembelian.where((p) => p.utang).toList();
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, 96),
+          // Utang ke pemasok di pita dongker (rancangan ulang 2026-12-02), lalu daftar pembelian.
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              AppCard(
-                key: const Key('pembelian.utang'),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Utang ke pemasok', style: AppTypography.secondary),
-                    Text(_uang.format(totalUtangPemasok(d.pembelian)), style: AppTypography.totalPrice),
-                    Text(
-                      utang.isEmpty ? 'Semua pembelian sudah lunas' : '${utang.length} pembelian belum dibayar',
-                      style: AppTypography.secondary,
-                    ),
-                  ],
-                ),
+              PitaHeader(
+                label: 'Utang ke pemasok',
+                nilai: _uang.format(totalUtangPemasok(d.pembelian)),
+                nilaiKey: const Key('pembelian.utang'),
+                keterangan: utang.isEmpty ? 'Semua pembelian sudah lunas' : '${utang.length} pembelian belum dibayar',
               ),
-              const SizedBox(height: AppSpacing.lg),
+              Expanded(child: ListView(
+            padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xl, AppSpacing.xl, 96),
+            children: [
               if (d.pembelian.isEmpty)
                 const EmptyState(
                   icon: Icons.local_shipping_outlined,
@@ -249,6 +245,8 @@ class PembelianPage extends ConsumerWidget {
                     ],
                   ),
                 ),
+            ],
+          )),
             ],
           );
         },

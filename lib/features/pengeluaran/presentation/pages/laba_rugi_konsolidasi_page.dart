@@ -7,6 +7,7 @@ import '../../../../core/network/dio_backend_api.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/pita_header.dart';
 import '../../../../core/utils/rupiah_input_formatter.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../domain/laba_rugi.dart';
@@ -72,23 +73,15 @@ class _LabaRugiKonsolidasiPageState extends ConsumerState<LabaRugiKonsolidasiPag
       appBar: AppBar(title: const Text('Laba rugi konsolidasi')),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, AppSpacing.sm),
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              children: [
-                for (final r in RentangPengeluaran.values)
-                  ChoiceChip(
-                    key: Key('konsolidasi.rentang.${r.name}'),
-                    label: Text(r.label),
-                    selected: _rentang == r,
-                    onSelected: (_) {
-                      setState(() => _rentang = r);
-                      _muat();
-                    },
-                  ),
-              ],
-            ),
+          // Pilihan rentang berupa pil emas di pita dongker (rancangan ulang 2026-12-02).
+          PilihanPita(
+            label: [for (final r in RentangPengeluaran.values) r.label],
+            keys: [for (final r in RentangPengeluaran.values) Key('konsolidasi.rentang.${r.name}')],
+            terpilih: RentangPengeluaran.values.indexOf(_rentang),
+            onPilih: (i) {
+              setState(() => _rentang = RentangPengeluaran.values[i]);
+              _muat();
+            },
           ),
           Expanded(child: _isi()),
         ],
@@ -116,7 +109,7 @@ class _LabaRugiKonsolidasiPageState extends ConsumerState<LabaRugiKonsolidasiPag
     final d = _data;
     if (d == null) return const SizedBox.shrink();
     return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.xl),
+      padding: const EdgeInsets.all(AppSpacing.xl),
       children: [
         AppCard(
           child: Column(

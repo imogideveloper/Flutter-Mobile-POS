@@ -9,9 +9,11 @@ import '../../../../core/providers/session_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/gaya_tombol.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/pita_header.dart';
 import '../../domain/alur_status_pesanan.dart';
 import '../../domain/estimasi_pesanan.dart';
 import '../../domain/pesan_pesanan_siap.dart';
@@ -77,7 +79,17 @@ class StatusPesananPage extends ConsumerWidget {
           }
           final aktif = [for (final p in semua) if (!alurUntuk(p).sudahSelesai(p.status)) p];
           final tuntas = [for (final p in semua) if (alurUntuk(p).sudahSelesai(p.status)) p];
-          return ListView(
+          // Pita dongker (rancangan ulang 2026-12-02): berapa pesanan yang perlu ditangani sekarang.
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PitaHeader(
+                label: 'Perlu ditangani',
+                nilai: '${aktif.length}',
+                nilaiKey: const Key('statusPesanan.jumlahAktif'),
+                keterangan: '${tuntas.length} pesanan sudah selesai hari ini',
+              ),
+              Expanded(child: ListView(
             padding: const EdgeInsets.all(AppSpacing.xl),
             children: [
               Text('Perlu ditangani (${aktif.length})', style: AppTypography.cardTitle),
@@ -92,6 +104,8 @@ class StatusPesananPage extends ConsumerWidget {
                 const SizedBox(height: AppSpacing.sm),
                 for (final p in tuntas) _kartu(context, ref, p, alurUntuk(p), estimasiMenit),
               ],
+            ],
+          )),
             ],
           );
         },
@@ -161,6 +175,7 @@ class StatusPesananPage extends ConsumerWidget {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
+                      style: tombolEmas,
                   key: Key('statusPesanan.maju.${p.id}'),
                   onPressed: () => _maju(ref, context, p, berikut),
                   child: Text(berikut.labelAksi ?? berikut.label),

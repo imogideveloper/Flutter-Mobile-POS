@@ -15,6 +15,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/pita_header.dart';
 import '../providers/harga_keranjang_provider.dart';
 import '../providers/keranjang_provider.dart';
 import '../providers/transaksi_providers.dart';
@@ -150,7 +151,17 @@ class PesananTersimpanListPage extends ConsumerWidget {
               message: 'Belum ada pesanan tersimpan.',
             );
           }
-          return ListView.separated(
+          // Pita dongker (rancangan ulang 2026-12-02): jumlah pesanan dan nilainya yang belum dibayar.
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PitaHeader(
+                label: 'Pesanan tersimpan',
+                nilai: '${daftar.length}',
+                nilaiKey: const Key('pesananTersimpan.jumlah'),
+                keterangan: 'Senilai ${_formatRupiah.format(daftar.fold<int>(0, (a, b) => a + b.total))}, belum dibayar',
+              ),
+              Expanded(child: ListView.separated(
             padding: const EdgeInsets.all(AppSpacing.xl),
             itemCount: daftar.length,
             separatorBuilder: (context, index) => const SizedBox(height: AppSpacing.sm),
@@ -180,6 +191,8 @@ class PesananTersimpanListPage extends ConsumerWidget {
                 ),
               );
             },
+          )),
+            ],
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),

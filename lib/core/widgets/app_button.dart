@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// Tombol utama penuh-lebar (height 48-54, bg primary) - alias tipis di atas
+import '../theme/gaya_tombol.dart';
+
+/// Tombol utama penuh-lebar (height 48-54, emas sejak 2026-12-02 seperti tombol aksi utama lain) - alias tipis di atas
 /// FilledButton supaya pemanggilannya singkat di tiap layar. SENGAJA
 /// dibungkus SizedBox(width: double.infinity) DI SINI (bukan lewat
 /// FilledButtonTheme global) - banyak FilledButton lain di app dipakai

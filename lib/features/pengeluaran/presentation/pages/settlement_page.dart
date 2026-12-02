@@ -8,6 +8,7 @@ import '../../../../core/network/dio_backend_api.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/pita_header.dart';
 import '../../../../core/utils/rupiah_input_formatter.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_toast.dart';
@@ -157,23 +158,15 @@ class _SettlementPageState extends ConsumerState<SettlementPage> {
       ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, 0),
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              children: [
-                for (final h in const [7, 30, 90])
-                  ChoiceChip(
-                    key: Key('settlement.hari.$h'),
-                    label: Text('$h hari'),
-                    selected: _hari == h,
-                    onSelected: (_) {
-                      _hari = h;
-                      _muat();
-                    },
-                  ),
-              ],
-            ),
+          // Pilihan rentang berupa pil emas di pita dongker (rancangan ulang 2026-12-02).
+          PilihanPita(
+            label: [for (final h in const [7, 30, 90]) '$h hari'],
+            keys: [for (final h in const [7, 30, 90]) Key('settlement.hari.$h')],
+            terpilih: const [7, 30, 90].indexOf(_hari),
+            onPilih: (i) {
+              _hari = const [7, 30, 90][i];
+              _muat();
+            },
           ),
           Expanded(
             child: _memuat

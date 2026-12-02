@@ -12,6 +12,7 @@ import '../../../../core/utils/rupiah_input_formatter.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/pita_header.dart';
 import 'settlement_page.dart' show tanggalIso;
 
 /// Aset tetap beserta penyusutan garis lurus per hari ini, dari server.
@@ -170,20 +171,19 @@ class _AsetTetapPageState extends ConsumerState<AsetTetapPage> {
               ? EmptyState(icon: Icons.cloud_off_outlined, message: _error!)
               : _aset.isEmpty
                   ? const EmptyState(icon: Icons.precision_manufacturing_outlined, message: 'Belum ada aset tetap')
-                  : ListView(
+                  // Total nilai buku di pita dongker (rancangan ulang 2026-12-02), lalu satu kartu per aset.
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        PitaHeader(
+                          label: 'Total nilai buku',
+                          nilai: _rp(_totalBuku),
+                          nilaiKey: const Key('aset.totalBuku'),
+                          keterangan: 'Penyusutan bulan ini: ${_rp(_totalBulanIni)}',
+                        ),
+                        Expanded(child: ListView(
                       padding: const EdgeInsets.all(AppSpacing.xl),
                       children: [
-                        AppCard(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('Total nilai buku', style: AppTypography.secondary),
-                              Text(_rp(_totalBuku), key: const Key('aset.totalBuku'), style: AppTypography.cardTitle),
-                              Text('Penyusutan bulan ini: ${_rp(_totalBulanIni)}'),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.md),
                         for (final a in _aset)
                           Padding(
                             padding: const EdgeInsets.only(bottom: AppSpacing.md),
@@ -215,6 +215,8 @@ class _AsetTetapPageState extends ConsumerState<AsetTetapPage> {
                               ),
                             ),
                           ),
+                      ],
+                    )),
                       ],
                     ),
     );

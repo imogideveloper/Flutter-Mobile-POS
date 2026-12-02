@@ -22,6 +22,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/pita_header.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../domain/detail_transaksi.dart';
 import '../../domain/metode_bayar_label.dart';
@@ -361,17 +362,33 @@ class _TransaksiDetailPageState extends ConsumerState<TransaksiDetailPage> {
           // Void tidak boleh setelah refund (penuh atau sebagian): stok dikembalikan dua kali.
           final sudahDirefund = sudahRefundPenuh || detail.status == TransaksiStatus.refundSebagian;
 
-          return SingleChildScrollView(
+          // Pita dongker: total, status, waktu, metode, dan pelanggan (tema logo, rancangan ulang 2026-12-02).
+          final lencana = sudahVoid
+              ? const LencanaPita('Void', emas: false)
+              : sudahRefundPenuh
+                  ? const LencanaPita('Refund', emas: false)
+                  : detail.status == TransaksiStatus.refundSebagian
+                      ? const LencanaPita('Refund sebagian', emas: false)
+                      : const LencanaPita('Selesai');
+          final keterangan =
+              '${_formatWaktu.format(waktu)} · ${labelMetodeBayar(detail.metodeBayarId, jumlahPembayaran: detail.jumlahPembayaran, nama: namaMetode)}'
+              '${detail.namaPelanggan != null ? ' · ${detail.namaPelanggan}' : ''}';
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PitaHeader(
+                label: 'Total',
+                nilai: _formatRupiah.format(detail.total),
+                keterangan: keterangan,
+                lencana: lencana,
+                nilaiKey: const Key('transaksiDetail.total'),
+              ),
+              Expanded(child: SingleChildScrollView(
             padding: const EdgeInsets.all(AppSpacing.xl),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  '${_formatWaktu.format(waktu)} · ${labelMetodeBayar(detail.metodeBayarId, jumlahPembayaran: detail.jumlahPembayaran, nama: namaMetode)}'
-                  '${detail.namaPelanggan != null ? ' · ${detail.namaPelanggan}' : ''}',
-                  style: AppTypography.secondary,
-                ),
-                const SizedBox(height: AppSpacing.md),
                 if (sudahVoid)
                   Container(
                     margin: const EdgeInsets.only(bottom: AppSpacing.md),
@@ -479,6 +496,8 @@ class _TransaksiDetailPageState extends ConsumerState<TransaksiDetailPage> {
                 ],
               ],
             ),
+          )),
+            ],
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),

@@ -9,6 +9,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/avatar_initial.dart';
 import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/pita_header.dart';
 import '../providers/piutang_providers.dart';
 
 final _formatRupiah = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp', decimalDigits: 0);
@@ -37,27 +38,17 @@ class PiutangListPage extends ConsumerWidget {
           final totalPiutang = daftar.fold<int>(0, (a, b) => a + b.totalUtang);
           return Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.xl),
-                child: AppCard(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('Total piutang', style: AppTypography.bodyEmphasis),
-                      Text(
-                        _formatRupiah.format(totalPiutang),
-                        style: AppTypography.headerTitle.copyWith(
-                          fontSize: 20,
-                          color: AppColors.primaryDark,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              // Pita dongker (rancangan ulang 2026-12-02): total piutang, jumlah pelanggan, dan yang lewat jatuh tempo.
+              PitaHeader(
+                label: 'Total piutang',
+                nilai: _formatRupiah.format(totalPiutang),
+                nilaiKey: const Key('piutang.total'),
+                keterangan: '${daftar.length} pelanggan'
+                    '${daftar.any((p) => p.lewatJatuhTempo) ? ' · ${daftar.where((p) => p.lewatJatuhTempo).length} lewat jatuh tempo' : ''}',
               ),
               Expanded(
                 child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.xl),
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xl, AppSpacing.xl, AppSpacing.xl),
                   itemCount: daftar.length,
                   separatorBuilder: (context, index) => const SizedBox(height: AppSpacing.sm),
                   itemBuilder: (context, index) {
