@@ -40,6 +40,13 @@ class RingkasanPenjualanOut(BaseModel):
     # penerimaan (semua uang dari pelanggan, setelah refund) dikirim terpisah.
     penjualan_bersih: Decimal
     pajak_service: Decimal = Decimal("0")
+    # AT1 + AT6b (keputusan 2026-12-01): rincian standar POS. Penjualan kotor (sebelum diskon) - diskon =
+    # penjualan bersih; service charge (titipan karyawan) dan pajak terpisah; jumlahnya + pembulatan =
+    # total penerimaan. pajak_service = service_charge + pajak (tetap dikirim untuk aplikasi lama).
+    penjualan_kotor: Decimal = Decimal("0")
+    diskon: Decimal = Decimal("0")
+    service_charge: Decimal = Decimal("0")
+    pajak: Decimal = Decimal("0")
     total_penerimaan: Decimal = Decimal("0")
     # Kas diterima (tahap 3b-1) - uang yang BENAR2 masuk selama periode ini
     # (Pembayaran.dibayar_pada di rentang [dari, sampai)), BEDA dari
@@ -117,7 +124,10 @@ class LabaRugiOut(BaseModel):
     total_biaya_operasional: Decimal
     laba_bersih: Decimal
     belanja_bahan: Decimal
-    pajak_dipungut: Decimal
+    pajak_dipungut: Decimal  # PB1/PPN saja (sejak 2026-12-01; dulu termasuk service charge)
+    # AT1 (keputusan 2026-12-01): service charge = titipan untuk karyawan, bukan pendapatan dan bukan pajak.
+    service_charge: Decimal = Decimal("0")
+    service_charge_dibagikan: Decimal = Decimal("0")
     jumlah_transaksi: int
 
 

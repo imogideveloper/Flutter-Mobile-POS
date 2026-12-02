@@ -5,7 +5,8 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 KategoriPengeluaran = Literal[
-    "belanja_bahan", "gas_lpg", "kemasan", "gaji", "sewa", "listrik_air", "pemasaran", "perawatan", "lainnya"
+    "belanja_bahan", "gas_lpg", "kemasan", "gaji", "sewa", "listrik_air", "pemasaran", "perawatan", "lainnya",
+    "bagi_service",
 ]
 
 

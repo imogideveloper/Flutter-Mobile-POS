@@ -26,6 +26,8 @@ class ShiftPushIn(BaseModel):
     selisih: Decimal | None = None
     catatan: str | None = None
     status: str = "buka"
+    ditutup_oleh: uuid.UUID | None = None  # AT28
+    ditutup_disetujui_oleh: uuid.UUID | None = None
     # Tahap 5b - karyawan yang SEBENARNYA buka/tutup shift ini di HP (lihat
     # CheckoutIn.pengguna_id utk alasan lengkap). None = fallback ke
     # identitas token (perilaku lama).

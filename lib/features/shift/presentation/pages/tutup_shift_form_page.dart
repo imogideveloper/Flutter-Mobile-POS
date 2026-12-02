@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/auth/pin_approval.dart';
 import '../../../../core/providers/session_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -10,7 +11,9 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/rupiah_input_formatter.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/status_badge.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../transaksi/presentation/providers/transaksi_providers.dart';
 import '../providers/shift_providers.dart';
 
@@ -36,12 +39,39 @@ class _TutupShiftFormPageState extends ConsumerState<TutupShiftFormPage> {
   int? _kasOtomatis;
   bool _hitungGagal = false;
 
+  /// AT28 (standar POS, keputusan 2026-12-01): kasir menutup shift miliknya sendiri. Shift yang dibuka
+  /// orang lain hanya boleh ditutup Owner/Manajer, atau kasir dengan persetujuan PIN Owner/Manajer.
+  String? _pembukaId;
+  String? _namaPembuka;
+
+  bool get _shiftOrangLain {
+    final saya = ref.read(currentPenggunaIdProvider);
+    return _pembukaId != null && saya != null && _pembukaId != saya;
+  }
+
   @override
   void initState() {
     super.initState();
     _kasSeharusnyaController.addListener(_onChanged);
     _kasAktualController.addListener(_onChanged);
     _hitungKasSeharusnya();
+    _muatPembuka();
+  }
+
+  Future<void> _muatPembuka() async {
+    try {
+      final s = await ref.read(shiftRepositoryProvider).cariShift(widget.shiftId);
+      if (s == null) return;
+      final pembuka = await ref.read(penggunaDaoProvider).cariById(s.penggunaId);
+      if (mounted) {
+        setState(() {
+          _pembukaId = s.penggunaId;
+          _namaPembuka = pembuka?.nama;
+        });
+      }
+    } catch (_) {
+      // Tanpa data pembuka, alur lama (tanpa pemeriksaan pembuka) tetap jalan.
+    }
   }
 
   Future<void> _hitungKasSeharusnya() async {
@@ -101,6 +131,28 @@ class _TutupShiftFormPageState extends ConsumerState<TutupShiftFormPage> {
     if (!await _konfirmasiJikaAdaPesananTersimpan()) return;
     if (!mounted) return;
 
+    final saya = ref.read(currentPenggunaIdProvider);
+    String? penyetuju;
+    if (_shiftOrangLain) {
+      // Owner/Manajer (punya persetujuan.pin) lolos langsung; kasir lain diminta PIN Owner/Manajer.
+      final id = await mintaOtorisasi(
+        context: context,
+        ref: ref,
+        kodeIzin: 'persetujuan.pin',
+        aksiLabel: 'tutup shift milik ${_namaPembuka ?? 'kasir lain'}',
+      );
+      if (!mounted) return;
+      if (id == null) {
+        showAppToast(
+          context,
+          message: 'Shift milik kasir lain hanya bisa ditutup dengan persetujuan Owner/Manajer',
+          variant: ToastVariant.danger,
+        );
+        return;
+      }
+      if (id != saya) penyetuju = id;
+    }
+
     setState(() => _menyimpan = true);
     final outletId = ref.read(currentOutletIdProvider);
 
@@ -109,6 +161,8 @@ class _TutupShiftFormPageState extends ConsumerState<TutupShiftFormPage> {
             shiftId: widget.shiftId,
             kasSeharusnya: _kasSeharusnya ?? 0,
             kasAktual: parseRupiahInput(_kasAktualController.text) ?? 0,
+            ditutupOleh: saya,
+            disetujuiOleh: penyetuju,
           );
       ref.invalidate(shiftTerbukaProvider(outletId));
       if (mounted) context.pop();
@@ -135,6 +189,23 @@ class _TutupShiftFormPageState extends ConsumerState<TutupShiftFormPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (_shiftOrangLain) ...[
+                Container(
+                  key: const Key('tutupShiftForm.peringatanPembuka'),
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  decoration: BoxDecoration(
+                    color: AppColors.warningBg,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    'Shift ini dibuka oleh ${_namaPembuka ?? 'kasir lain'}. Menutupnya perlu persetujuan '
+                    'Owner/Manajer, dan nama Anda dicatat sebagai penutup.',
+                    style: AppTypography.secondary.copyWith(color: AppColors.warningTextStrong),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+              ],
               AppCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

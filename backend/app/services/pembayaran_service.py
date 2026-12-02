@@ -19,7 +19,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.audit import AuditLog, Notifikasi
 from app.models.transaksi import MetodeBayar, Pembayaran, Transaksi
 from app.schemas.pembayaran import PembayaranIn
+from app.services.fitur_service import has_fitur
 from app.services.kepemilikan import get_shift_aktif
+from app.services.loyalty_service import _total_poin_didapat, tambah_poin_dari_transaksi
 
 _DUA_DESIMAL = Decimal("0.01")
 
@@ -74,6 +76,17 @@ async def catat_pembayaran(
 
     transaksi.sisa_tagihan = sisa_baru
     transaksi.status_bayar = "lunas" if sisa_baru == 0 else "sebagian"
+
+    # AT14 (keputusan 2026-12-01): poin kasbon diberikan saat lunas, bukan saat transaksi dibuat.
+    if sisa_sebelum > 0 and sisa_baru == 0 and transaksi.pelanggan_id is not None:
+        if await _total_poin_didapat(db, transaksi.id) == 0 and await has_fitur(db, toko_id, "poin_loyalitas"):
+            await tambah_poin_dari_transaksi(
+                db,
+                toko_id=toko_id,
+                pelanggan_id=transaksi.pelanggan_id,
+                transaksi_id=transaksi.id,
+                total=Decimal(str(transaksi.total)),
+            )
 
     if lebih_bayar > 0:
         db.add(

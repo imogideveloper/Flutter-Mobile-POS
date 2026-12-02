@@ -1021,7 +1021,9 @@ async def checkout(
     # normal, cuma TIDAK dapat poin (bukan error). `total_simpan` di sini
     # SUDAH dipotong diskon_poin (lihat di atas) - sengaja TIDAK dapat
     # poin baru dari porsi yang dibayar pakai poin itu sendiri sendiri.
-    if await has_fitur(db, toko_id, "poin_loyalitas"):
+    # AT14 (keputusan 2026-12-01): kasbon/bayar belakangan baru dapat poin setelah lunas (lihat
+    # pembayaran_service.catat_pembayaran); dulu poin langsung diberikan walau belum dibayar.
+    if transaksi.status_bayar == "lunas" and await has_fitur(db, toko_id, "poin_loyalitas"):
         await tambah_poin_dari_transaksi(
             db, toko_id=toko_id, pelanggan_id=body.pelanggan_id, transaksi_id=transaksi.id, total=total_simpan
         )

@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../../../core/database/app_database.dart';
 import '../../../../core/utils/id_generator.dart';
+import '../../../promo/data/local/tables/pajak_table.dart' show PajakTipe;
 import 'tables/item_transaksi_modifier_table.dart';
 import 'tables/item_transaksi_table.dart';
 import 'tables/pembayaran_table.dart';
@@ -321,6 +322,38 @@ class TransaksiDao extends DatabaseAccessor<AppDatabase> with _$TransaksiDaoMixi
     final hasil = <String, int>{};
     for (final r in rows) {
       hasil[r.transaksiId] = (hasil[r.transaksiId] ?? 0) + r.total;
+    }
+    return hasil;
+  }
+
+  /// Jumlah diskon per item untuk tiap transaksi (AT6b, 2026-12-01: ikut baris Diskon laporan).
+  Future<Map<String, int>> diskonItemPerTransaksi(Iterable<String> transaksiIds) async {
+    final ids = transaksiIds.toList();
+    if (ids.isEmpty) return {};
+    final tabel = attachedDatabase.itemTransaksi;
+    final rows = await (select(tabel)..where((i) => i.transaksiId.isIn(ids))).get();
+    final hasil = <String, int>{};
+    for (final i in rows) {
+      if (i.diskon != 0) hasil[i.transaksiId] = (hasil[i.transaksiId] ?? 0) + i.diskon;
+    }
+    return hasil;
+  }
+
+  /// Service charge yang dipungut per transaksi (AT1, 2026-12-01): baris transaksi_pajak yang pajaknya
+  /// bertipe service, atau, bila pajaknya tidak ada di HP, yang namanya diawali "Service" (aturan server).
+  Future<Map<String, int>> servicePerTransaksi(Iterable<String> transaksiIds) async {
+    final ids = transaksiIds.toList();
+    if (ids.isEmpty) return {};
+    final db = attachedDatabase;
+    final tipePajak = {for (final p in await db.select(db.pajak).get()) p.id: p.tipe};
+    final rows = await (db.select(db.transaksiPajak)
+          ..where((p) => p.transaksiId.isIn(ids) & p.deletedAt.isNull()))
+        .get();
+    final hasil = <String, int>{};
+    for (final p in rows) {
+      final tipe = p.pajakId == null ? null : tipePajak[p.pajakId];
+      final service = tipe != null ? tipe == PajakTipe.service : p.nama.trim().toLowerCase().startsWith('service');
+      if (service) hasil[p.transaksiId] = (hasil[p.transaksiId] ?? 0) + p.jumlah;
     }
     return hasil;
   }

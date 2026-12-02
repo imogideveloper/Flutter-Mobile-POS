@@ -16,7 +16,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.pelanggan import Pelanggan
 from app.models.produk import Kategori, Produk
-from app.models.transaksi import ItemRefund, ItemTransaksi, MetodeBayar, Pembayaran, Refund, Shift, Transaksi
+from app.models.promo import Pajak
+from app.models.transaksi import (
+    ItemRefund,
+    ItemTransaksi,
+    MetodeBayar,
+    Pembayaran,
+    Refund,
+    Shift,
+    Transaksi,
+    TransaksiPajak,
+)
 from app.schemas.laporan import (
     JamRamaiOut,
     MarginProdukOut,
@@ -87,6 +97,17 @@ class PenjualanTransaksi:
 
     transaksi: Transaksi
     refund: Decimal
+    # Bagian total_pajak yang merupakan service charge (dari transaksi_pajak bertipe service). AT1
+    # (keputusan 2026-12-01): service charge = titipan untuk karyawan, dilaporkan terpisah dari pajak.
+    service_asli: Decimal = Decimal("0")
+
+    @property
+    def service_charge(self) -> Decimal:
+        return (self.service_asli * self.sisa).quantize(_DUA_DESIMAL)
+
+    @property
+    def pajak(self) -> Decimal:
+        return self.pajak_service - self.service_charge
 
     @property
     def sisa(self) -> Decimal:
@@ -137,7 +158,32 @@ async def transaksi_penjualan(
         .group_by(Refund.transaksi_id)
     )
     refund_per_transaksi = {tid: Decimal(str(jumlah)) for tid, jumlah in rows.all()}
-    return [PenjualanTransaksi(t, refund_per_transaksi.get(t.id, Decimal("0"))) for t in transaksi_list]
+    service = await service_per_transaksi(db, [t.id for t in transaksi_list])
+    return [
+        PenjualanTransaksi(t, refund_per_transaksi.get(t.id, Decimal("0")), service.get(t.id, Decimal("0")))
+        for t in transaksi_list
+    ]
+
+
+def jenis_pajak(nama: str, tipe: str | None) -> str:
+    """'service' atau 'pajak'. Pajak yang tautannya kosong dianggap pajak biasa, kecuali namanya Service."""
+    return tipe or ("service" if nama.strip().lower().startswith("service") else "pajak")
+
+
+async def service_per_transaksi(db: AsyncSession, transaksi_ids: list[uuid.UUID]) -> dict[uuid.UUID, Decimal]:
+    """Service charge yang dipungut per transaksi (baris transaksi_pajak bertipe service)."""
+    if not transaksi_ids:
+        return {}
+    hasil: dict[uuid.UUID, Decimal] = {}
+    rows = await db.execute(
+        select(TransaksiPajak, Pajak.tipe)
+        .outerjoin(Pajak, Pajak.id == TransaksiPajak.pajak_id)
+        .where(TransaksiPajak.transaksi_id.in_(transaksi_ids))
+    )
+    for tp, tipe in rows.all():
+        if jenis_pajak(tp.nama, tipe) == "service":
+            hasil[tp.transaksi_id] = hasil.get(tp.transaksi_id, Decimal("0")) + Decimal(tp.jumlah)
+    return hasil
 
 
 @dataclass(frozen=True)
@@ -287,6 +333,11 @@ async def ringkasan_penjualan(
     nol = Decimal("0")
     penjualan_bersih = sum((p.penjualan_bersih for p in penjualan_list), nol)
     pajak_service = sum((p.pajak_service for p in penjualan_list), nol)
+    service_charge = sum((p.service_charge for p in penjualan_list), nol)
+    diskon_item = await diskon_item_per_transaksi(db, transaksi_ids)
+    penjualan_kotor = sum(
+        ((Decimal(p.transaksi.subtotal) + diskon_item.get(p.transaksi.id, nol)) * p.sisa for p in penjualan_list), nol
+    ).quantize(_DUA_DESIMAL)
     total_penerimaan = sum((p.total_penerimaan for p in penjualan_list), nol)
     # Laba kotor = penjualan bersih (setelah diskon dan refund) dikurangi HPP, sama dengan Laba rugi (HP 2026-11-26).
     laba_kotor = penjualan_bersih - sum((i.item.hpp_satuan * i.qty_hpp for i in items), nol)
@@ -326,6 +377,10 @@ async def ringkasan_penjualan(
     return RingkasanPenjualanOut(
         penjualan_bersih=penjualan_bersih,
         pajak_service=pajak_service,
+        penjualan_kotor=penjualan_kotor,
+        diskon=penjualan_kotor - penjualan_bersih,
+        service_charge=service_charge,
+        pajak=pajak_service - service_charge,
         total_penerimaan=total_penerimaan,
         kas_diterima=kas_diterima,
         laba_kotor=laba_kotor,
@@ -557,3 +612,16 @@ async def _nama_produk_saat_ini(db: AsyncSession, produk_ids: set) -> dict[uuid.
         return {}
     rows = await db.execute(select(Produk.id, Produk.nama).where(Produk.id.in_(ids)))
     return {pid: nama for pid, nama in rows.all()}
+
+
+async def diskon_item_per_transaksi(db: AsyncSession, transaksi_ids: list[uuid.UUID]) -> dict[uuid.UUID, Decimal]:
+    """Jumlah diskon per item (disimpan di baris item, tidak di transaksi.total_diskon) per transaksi.
+    AT6b (2026-12-01): ikut baris Diskon, sehingga penjualan kotor = harga sebelum diskon apa pun."""
+    if not transaksi_ids:
+        return {}
+    rows = await db.execute(
+        select(ItemTransaksi.transaksi_id, func.coalesce(func.sum(ItemTransaksi.diskon), 0))
+        .where(ItemTransaksi.transaksi_id.in_(transaksi_ids))
+        .group_by(ItemTransaksi.transaksi_id)
+    )
+    return {tid: Decimal(str(j)) for tid, j in rows.all()}

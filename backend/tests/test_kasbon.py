@@ -630,3 +630,62 @@ async def test_laporan_pemisahan_penjualan_vs_kas_diterima(client: AsyncClient, 
     body2 = laporan_hari2.json()
     assert Decimal(body2["penjualan_bersih"]) == Decimal("0")  # tidak ada transaksi BARU hari itu
     assert body2["kas_diterima"] == "30000.00"  # pelunasan dari transaksi lama diterima hari itu
+
+
+async def test_poin_kasbon_baru_diberikan_setelah_lunas(client: AsyncClient, db_session: AsyncSession) -> None:
+    """AT14 (keputusan 2026-12-01): poin dari kasbon diberikan saat lunas, bukan saat transaksi dibuat."""
+    from app.models.pelanggan import AturanPoin, Pelanggan
+
+    toko = await buat_toko_siap_pakai(db_session, nama_paket="Bisnis")
+    db_session.add(AturanPoin(toko_id=toko.toko.id, nominal_per_poin=Decimal("1000"), aktif=True))
+    await db_session.commit()
+    produk = await buat_produk(db_session, toko.toko.id, harga_jual=Decimal("50000"))
+    metode = await buat_metode_bayar(db_session, toko.toko.id)
+    pelanggan_id = await _buat_pelanggan(client, toko, nama="Dina")
+    shift_id = await _buka_shift(client, toko)
+
+    resp = await client.post(
+        "/transaksi",
+        headers=toko.headers,
+        json={
+            "outlet_id": str(toko.outlet.id),
+            "shift_id": str(shift_id),
+            "pelanggan_id": str(pelanggan_id),
+            "nomor_struk": "KSB-POIN-1",
+            "tanggal": datetime.now(UTC).isoformat(),
+            "items": [{"produk_id": str(produk.id), "nama_produk": produk.nama, "qty": "1", "harga_satuan": "50000"}],
+            "metode_bayar_id": str(metode.id),
+            "total_bayar": "20000",
+        },
+    )
+    assert resp.status_code == 201
+    transaksi_id = resp.json()["id"]
+
+    async def poin() -> int:
+        p = await db_session.get(Pelanggan, pelanggan_id)
+        await db_session.refresh(p)
+        return p.poin
+
+    assert await poin() == 0, "belum lunas: belum dapat poin"
+
+    await client.post(
+        f"/transaksi/{transaksi_id}/pembayaran",
+        headers=toko.headers,
+        json={"shift_id": str(shift_id), "metode_bayar_id": str(metode.id), "jumlah": "10000"},
+    )
+    assert await poin() == 0, "cicilan belum melunasi"
+
+    await client.post(
+        f"/transaksi/{transaksi_id}/pembayaran",
+        headers=toko.headers,
+        json={"shift_id": str(shift_id), "metode_bayar_id": str(metode.id), "jumlah": "20000"},
+    )
+    assert await poin() == 50, "lunas: poin dari total transaksi Rp50.000"
+
+    # Pembayaran lebih (mis. dobel dari HP offline) tidak memberi poin lagi.
+    await client.post(
+        f"/transaksi/{transaksi_id}/pembayaran",
+        headers=toko.headers,
+        json={"shift_id": str(shift_id), "metode_bayar_id": str(metode.id), "jumlah": "5000"},
+    )
+    assert await poin() == 50

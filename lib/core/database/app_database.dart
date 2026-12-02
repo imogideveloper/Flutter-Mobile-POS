@@ -192,7 +192,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 23;
+  int get schemaVersion => 24;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -270,6 +270,11 @@ class AppDatabase extends _$AppDatabase {
           // v12 -> v13 - batas margin produk (persen, per outlet).
           if (from < 13) {
             await m.addColumn(pengaturanOutlet, pengaturanOutlet.batasMargin);
+          }
+          // v23 -> v24 - AT28: penutup shift dan penyetujunya.
+          if (from < 24) {
+            await m.addColumn(shift, shift.ditutupOleh);
+            await m.addColumn(shift, shift.ditutupDisetujuiOleh);
           }
           // v22 -> v23 - printer label kemasan (lokal per HP).
           if (from < 23) {

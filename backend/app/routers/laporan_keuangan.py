@@ -10,7 +10,9 @@ Batasan yang disengaja (ditampilkan juga di aplikasi):
 - Kas & bank di neraca = akumulasi arus kas yang tercatat di aplikasi sejak awal; saldo sebelum memakai aplikasi,
   setoran modal, dan prive pemilik tidak tercatat.
 - Modal & laba (ekuitas) = aset dikurangi kewajiban, tidak dipisah antara modal disetor dan laba ditahan.
-- Utang pajak tidak dihitung karena setoran pajak belum dicatat aplikasi."""
+- Utang pajak tidak dihitung karena setoran pajak belum dicatat aplikasi.
+- Service charge yang dipungut dicatat sebagai titipan karyawan (kewajiban) sampai dibagikan lewat
+  pengeluaran kategori bagi_service (AT1, 2026-12-01)."""
 
 import uuid
 from datetime import UTC, date, datetime, time, timedelta
@@ -25,7 +27,7 @@ from app.core.db import get_db
 from app.core.deps import get_role_id, get_toko_id
 from app.models.aset_tetap import AsetTetap
 from app.models.deposit import DepositPelanggan
-from app.models.pengeluaran import Pengeluaran
+from app.models.pengeluaran import KATEGORI_BAGI_SERVICE, Pengeluaran
 from app.models.produk import Produk
 from app.models.stok import Pembelian, Stok
 from app.models.transaksi import MetodeBayar, Pembayaran, Refund, Transaksi
@@ -34,6 +36,7 @@ from app.services.coa_standar import AKUN_KATEGORI_PENGELUARAN, AKUN_PER_KODE
 from app.services.fitur_service import require_fitur
 from app.services.izin_service import has_izin
 from app.services.laba_rugi_service import laba_rugi
+from app.services.laporan_service import transaksi_penjualan
 
 router = APIRouter(
     prefix="/laporan-keuangan", tags=["laporan-keuangan"], dependencies=[Depends(require_fitur("ledger"))]
@@ -233,7 +236,24 @@ async def _posisi(db: AsyncSession, toko_id: uuid.UUID, hari_ini: date) -> Posis
             Pembelian.toko_id == toko_id, Pembelian.status == "diterima", Pembelian.status_bayar != "lunas"
         )
     )
-    kewajiban = _gabung([_baris("2-1100", Decimal(str(utang_pemasok or 0))), _baris("2-1300", deposit)])
+    # AT1 (keputusan 2026-12-01): service charge yang dipungut adalah titipan untuk karyawan sampai dibagikan
+    # (pengeluaran kategori bagi_service), jadi tercatat sebagai kewajiban, bukan modal/laba.
+    penjualan_semua = await transaksi_penjualan(db, toko_id, None, datetime(2000, 1, 1, tzinfo=UTC), besok)
+    service_dipungut = sum((p.service_charge for p in penjualan_semua), _NOL)
+    service_dibagikan = await db.scalar(
+        select(func.coalesce(func.sum(Pengeluaran.jumlah), 0)).where(
+            Pengeluaran.toko_id == toko_id,
+            Pengeluaran.deleted_at.is_(None),
+            Pengeluaran.kategori == KATEGORI_BAGI_SERVICE,
+            Pengeluaran.tanggal <= hari_ini,
+        )
+    )
+    titipan_service = service_dipungut - Decimal(str(service_dibagikan or 0))
+    kewajiban = _gabung([
+        _baris("2-1100", Decimal(str(utang_pemasok or 0))),
+        _baris("2-1300", deposit),
+        _baris("2-1500", titipan_service),
+    ])
 
     total_aset = sum((b.jumlah for b in aset), _NOL)
     total_kewajiban = sum((b.jumlah for b in kewajiban), _NOL)

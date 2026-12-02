@@ -1,46 +1,77 @@
 import '../../../core/database/app_database.dart' show ItemTransaksiRow, TransaksiRow;
 
-/// Tiga angka penjualan yang harus dibedakan (keputusan sementara AT1, docs/perlu_konfirmasi.md):
+/// Angka penjualan menurut susunan standar POS (AT1 + AT6b, keputusan 2026-12-01):
+/// - [penjualanKotor]: harga menu sebelum diskon apa pun (diskon item dan diskon transaksi).
+/// - [diskon]: semua diskon; penjualan kotor - diskon = [penjualanBersih].
 /// - [penjualanBersih]: penjualan tanpa pajak dan service (setelah diskon dan refund). Sama dengan
 ///   "Penjualan bersih" di Laba rugi.
-/// - [pajakService]: pajak (PB1/PPN) dan service charge yang dipungut dari pelanggan.
-/// - [totalPenerimaan]: semua uang yang diterima dari pelanggan (bersih + pajak + service + pembulatan),
+/// - [serviceCharge]: service charge yang dipungut, titipan untuk karyawan (bukan pendapatan).
+/// - [pajak]: pajak (PB1/PPN) yang dipungut.
+/// - [pajakService]: [serviceCharge] + [pajak].
+/// - [totalPenerimaan]: semua uang yang diterima dari pelanggan (bersih + service + pajak + pembulatan),
 ///   setelah refund. Dipakai untuk mencocokkan uang di laci dan metode bayar.
 class AngkaPenjualan {
-  const AngkaPenjualan({this.penjualanBersih = 0, this.pajakService = 0, this.totalPenerimaan = 0});
+  const AngkaPenjualan({
+    this.penjualanKotor = 0,
+    this.penjualanBersih = 0,
+    this.serviceCharge = 0,
+    this.pajakService = 0,
+    this.totalPenerimaan = 0,
+  });
 
+  final int penjualanKotor;
   final int penjualanBersih;
+  final int serviceCharge;
   final int pajakService;
   final int totalPenerimaan;
 
+  int get diskon => penjualanKotor - penjualanBersih;
+  int get pajak => pajakService - serviceCharge;
+
   AngkaPenjualan operator +(AngkaPenjualan lain) => AngkaPenjualan(
+        penjualanKotor: penjualanKotor + lain.penjualanKotor,
         penjualanBersih: penjualanBersih + lain.penjualanBersih,
+        serviceCharge: serviceCharge + lain.serviceCharge,
         pajakService: pajakService + lain.pajakService,
         totalPenerimaan: totalPenerimaan + lain.totalPenerimaan,
       );
 }
 
 /// Angka satu transaksi setelah dikurangi [refund] (total yang sudah dikembalikan ke pelanggan, Rupiah).
-/// Refund dibagi proporsional ke penjualan bersih dan pajak/service, sama dengan cara server membaginya
-/// untuk refund sebagian. Refund 0 = tidak ada pengurangan. FUNGSI MURNI.
-AngkaPenjualan angkaPenjualanTransaksi(TransaksiRow t, {int refund = 0}) {
+/// Refund dibagi proporsional, sama dengan cara server membaginya untuk refund sebagian. [diskonItem] =
+/// jumlah diskon per item transaksi ini; [service] = bagian totalPajak yang berupa service charge.
+/// FUNGSI MURNI.
+AngkaPenjualan angkaPenjualanTransaksi(TransaksiRow t, {int refund = 0, int diskonItem = 0, int service = 0}) {
   final total = t.total;
   final bersihPenuh = total - t.totalPajak - t.pembulatan;
   final dikembalikan = refund.clamp(0, total < 0 ? 0 : total);
   final sisa = total <= 0 ? 0.0 : 1 - dikembalikan / total;
   return AngkaPenjualan(
+    penjualanKotor: ((t.subtotal + diskonItem) * sisa).round(),
     penjualanBersih: (bersihPenuh * sisa).round(),
+    serviceCharge: (service * sisa).round(),
     pajakService: (t.totalPajak * sisa).round(),
     totalPenerimaan: total - dikembalikan,
   );
 }
 
-/// Angka per transaksi untuk [daftar]; [refundPerTransaksi] = total refund per id transaksi (boleh kosong).
+/// Angka per transaksi untuk [daftar]; [refundPerTransaksi], [diskonItemPerTransaksi], dan
+/// [servicePerTransaksi] per id transaksi (boleh kosong).
 Map<String, AngkaPenjualan> angkaPenjualanPerTransaksi(
   Iterable<TransaksiRow> daftar,
-  Map<String, int> refundPerTransaksi,
-) =>
-    {for (final t in daftar) t.id: angkaPenjualanTransaksi(t, refund: refundPerTransaksi[t.id] ?? 0)};
+  Map<String, int> refundPerTransaksi, {
+  Map<String, int> diskonItemPerTransaksi = const {},
+  Map<String, int> servicePerTransaksi = const {},
+}) =>
+    {
+      for (final t in daftar)
+        t.id: angkaPenjualanTransaksi(
+          t,
+          refund: refundPerTransaksi[t.id] ?? 0,
+          diskonItem: diskonItemPerTransaksi[t.id] ?? 0,
+          service: servicePerTransaksi[t.id] ?? 0,
+        ),
+    };
 
 /// Refund satu item lokal: [qty] yang dikembalikan ke pelanggan, [qtyKembaliStok] di antaranya yang barangnya
 /// dikembalikan ke stok (hanya itu yang HPP-nya dibalik).

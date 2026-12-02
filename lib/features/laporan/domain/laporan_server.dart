@@ -56,6 +56,10 @@ RingkasanLaporan ringkasanDariServer({
   return RingkasanLaporan(
     penjualanBersih: uangDariBackend(penjualan['penjualan_bersih'].toString()),
     pajakService: uangDariBackend((penjualan['pajak_service'] ?? '0').toString()),
+    // Server lama tanpa rincian standar: kotor = bersih (tanpa baris diskon), service 0.
+    penjualanKotor: uangDariBackend((penjualan['penjualan_kotor'] ?? penjualan['penjualan_bersih']).toString()),
+    diskon: uangDariBackend((penjualan['diskon'] ?? '0').toString()),
+    serviceCharge: uangDariBackend((penjualan['service_charge'] ?? '0').toString()),
     totalPenerimaan: uangDariBackend((penjualan['total_penerimaan'] ?? '0').toString()),
     labaKotor: uangDariBackend(penjualan['laba_kotor'].toString()),
     jumlahTransaksi: (penjualan['jumlah_transaksi'] as num).toInt(),

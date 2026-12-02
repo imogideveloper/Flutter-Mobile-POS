@@ -63,8 +63,13 @@ void main() {
     expect(find.text('Penjualan bersih'), findsOneWidget);
     expect((tester.widget(find.byKey(const Key('laporan.penjualanBersih'))) as Text).data, 'Rp18.000');
     expect(find.text('Tanpa pajak dan service, setelah diskon dan refund'), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('laporan.pajakService')), matching: find.text('Rp2.790')),
+    // AT1 (2026-12-01): service charge (titipan karyawan) dan pajak di baris terpisah.
+    expect(find.descendant(of: find.byKey(const Key('laporan.serviceCharge')), matching: find.text('Rp900')),
         findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('laporan.pajakService')), matching: find.text('Rp1.890')),
+        findsOneWidget);
+    // Tanpa diskon, baris Penjualan kotor dan Diskon tidak ditampilkan.
+    expect(find.byKey(const Key('laporan.diskon')), findsNothing);
     expect(find.descendant(of: find.byKey(const Key('laporan.totalPenerimaan')), matching: find.text('Rp20.790')),
         findsOneWidget);
 

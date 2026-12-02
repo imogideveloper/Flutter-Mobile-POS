@@ -17342,6 +17342,28 @@ class $ShiftTable extends Shift with TableInfo<$ShiftTable, ShiftRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _ditutupOlehMeta = const VerificationMeta(
+    'ditutupOleh',
+  );
+  @override
+  late final GeneratedColumn<String> ditutupOleh = GeneratedColumn<String>(
+    'ditutup_oleh',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _ditutupDisetujuiOlehMeta =
+      const VerificationMeta('ditutupDisetujuiOleh');
+  @override
+  late final GeneratedColumn<String> ditutupDisetujuiOleh =
+      GeneratedColumn<String>(
+        'ditutup_disetujui_oleh',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   @override
   late final GeneratedColumnWithTypeConverter<ShiftStatus, String> status =
       GeneratedColumn<String>(
@@ -17398,6 +17420,8 @@ class $ShiftTable extends Shift with TableInfo<$ShiftTable, ShiftRow> {
     kasAktual,
     selisih,
     catatan,
+    ditutupOleh,
+    ditutupDisetujuiOleh,
     status,
     createdAt,
     updatedAt,
@@ -17503,6 +17527,24 @@ class $ShiftTable extends Shift with TableInfo<$ShiftTable, ShiftRow> {
         catatan.isAcceptableOrUnknown(data['catatan']!, _catatanMeta),
       );
     }
+    if (data.containsKey('ditutup_oleh')) {
+      context.handle(
+        _ditutupOlehMeta,
+        ditutupOleh.isAcceptableOrUnknown(
+          data['ditutup_oleh']!,
+          _ditutupOlehMeta,
+        ),
+      );
+    }
+    if (data.containsKey('ditutup_disetujui_oleh')) {
+      context.handle(
+        _ditutupDisetujuiOlehMeta,
+        ditutupDisetujuiOleh.isAcceptableOrUnknown(
+          data['ditutup_disetujui_oleh']!,
+          _ditutupDisetujuiOlehMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -17582,6 +17624,14 @@ class $ShiftTable extends Shift with TableInfo<$ShiftTable, ShiftRow> {
         DriftSqlType.string,
         data['${effectivePrefix}catatan'],
       ),
+      ditutupOleh: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ditutup_oleh'],
+      ),
+      ditutupDisetujuiOleh: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ditutup_disetujui_oleh'],
+      ),
       status: $ShiftTable.$converterstatus.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
@@ -17625,6 +17675,11 @@ class ShiftRow extends DataClass implements Insertable<ShiftRow> {
   final int? kasAktual;
   final int? selisih;
   final String? catatan;
+
+  /// AT28 (standar POS, keputusan 2026-12-01): siapa yang menutup shift, dan bila shift milik orang lain
+  /// ditutup kasir tanpa wewenang, Owner/Manajer yang menyetujui lewat PIN. Id pengguna lokal.
+  final String? ditutupOleh;
+  final String? ditutupDisetujuiOleh;
   final ShiftStatus status;
   final int createdAt;
   final int updatedAt;
@@ -17642,6 +17697,8 @@ class ShiftRow extends DataClass implements Insertable<ShiftRow> {
     this.kasAktual,
     this.selisih,
     this.catatan,
+    this.ditutupOleh,
+    this.ditutupDisetujuiOleh,
     required this.status,
     required this.createdAt,
     required this.updatedAt,
@@ -17673,6 +17730,12 @@ class ShiftRow extends DataClass implements Insertable<ShiftRow> {
     }
     if (!nullToAbsent || catatan != null) {
       map['catatan'] = Variable<String>(catatan);
+    }
+    if (!nullToAbsent || ditutupOleh != null) {
+      map['ditutup_oleh'] = Variable<String>(ditutupOleh);
+    }
+    if (!nullToAbsent || ditutupDisetujuiOleh != null) {
+      map['ditutup_disetujui_oleh'] = Variable<String>(ditutupDisetujuiOleh);
     }
     {
       map['status'] = Variable<String>(
@@ -17713,6 +17776,12 @@ class ShiftRow extends DataClass implements Insertable<ShiftRow> {
       catatan: catatan == null && nullToAbsent
           ? const Value.absent()
           : Value(catatan),
+      ditutupOleh: ditutupOleh == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ditutupOleh),
+      ditutupDisetujuiOleh: ditutupDisetujuiOleh == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ditutupDisetujuiOleh),
       status: Value(status),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -17740,6 +17809,10 @@ class ShiftRow extends DataClass implements Insertable<ShiftRow> {
       kasAktual: serializer.fromJson<int?>(json['kasAktual']),
       selisih: serializer.fromJson<int?>(json['selisih']),
       catatan: serializer.fromJson<String?>(json['catatan']),
+      ditutupOleh: serializer.fromJson<String?>(json['ditutupOleh']),
+      ditutupDisetujuiOleh: serializer.fromJson<String?>(
+        json['ditutupDisetujuiOleh'],
+      ),
       status: $ShiftTable.$converterstatus.fromJson(
         serializer.fromJson<String>(json['status']),
       ),
@@ -17764,6 +17837,8 @@ class ShiftRow extends DataClass implements Insertable<ShiftRow> {
       'kasAktual': serializer.toJson<int?>(kasAktual),
       'selisih': serializer.toJson<int?>(selisih),
       'catatan': serializer.toJson<String?>(catatan),
+      'ditutupOleh': serializer.toJson<String?>(ditutupOleh),
+      'ditutupDisetujuiOleh': serializer.toJson<String?>(ditutupDisetujuiOleh),
       'status': serializer.toJson<String>(
         $ShiftTable.$converterstatus.toJson(status),
       ),
@@ -17786,6 +17861,8 @@ class ShiftRow extends DataClass implements Insertable<ShiftRow> {
     Value<int?> kasAktual = const Value.absent(),
     Value<int?> selisih = const Value.absent(),
     Value<String?> catatan = const Value.absent(),
+    Value<String?> ditutupOleh = const Value.absent(),
+    Value<String?> ditutupDisetujuiOleh = const Value.absent(),
     ShiftStatus? status,
     int? createdAt,
     int? updatedAt,
@@ -17805,6 +17882,10 @@ class ShiftRow extends DataClass implements Insertable<ShiftRow> {
     kasAktual: kasAktual.present ? kasAktual.value : this.kasAktual,
     selisih: selisih.present ? selisih.value : this.selisih,
     catatan: catatan.present ? catatan.value : this.catatan,
+    ditutupOleh: ditutupOleh.present ? ditutupOleh.value : this.ditutupOleh,
+    ditutupDisetujuiOleh: ditutupDisetujuiOleh.present
+        ? ditutupDisetujuiOleh.value
+        : this.ditutupDisetujuiOleh,
     status: status ?? this.status,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -17834,6 +17915,12 @@ class ShiftRow extends DataClass implements Insertable<ShiftRow> {
       kasAktual: data.kasAktual.present ? data.kasAktual.value : this.kasAktual,
       selisih: data.selisih.present ? data.selisih.value : this.selisih,
       catatan: data.catatan.present ? data.catatan.value : this.catatan,
+      ditutupOleh: data.ditutupOleh.present
+          ? data.ditutupOleh.value
+          : this.ditutupOleh,
+      ditutupDisetujuiOleh: data.ditutupDisetujuiOleh.present
+          ? data.ditutupDisetujuiOleh.value
+          : this.ditutupDisetujuiOleh,
       status: data.status.present ? data.status.value : this.status,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -17856,6 +17943,8 @@ class ShiftRow extends DataClass implements Insertable<ShiftRow> {
           ..write('kasAktual: $kasAktual, ')
           ..write('selisih: $selisih, ')
           ..write('catatan: $catatan, ')
+          ..write('ditutupOleh: $ditutupOleh, ')
+          ..write('ditutupDisetujuiOleh: $ditutupDisetujuiOleh, ')
           ..write('status: $status, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -17878,6 +17967,8 @@ class ShiftRow extends DataClass implements Insertable<ShiftRow> {
     kasAktual,
     selisih,
     catatan,
+    ditutupOleh,
+    ditutupDisetujuiOleh,
     status,
     createdAt,
     updatedAt,
@@ -17899,6 +17990,8 @@ class ShiftRow extends DataClass implements Insertable<ShiftRow> {
           other.kasAktual == this.kasAktual &&
           other.selisih == this.selisih &&
           other.catatan == this.catatan &&
+          other.ditutupOleh == this.ditutupOleh &&
+          other.ditutupDisetujuiOleh == this.ditutupDisetujuiOleh &&
           other.status == this.status &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
@@ -17918,6 +18011,8 @@ class ShiftCompanion extends UpdateCompanion<ShiftRow> {
   final Value<int?> kasAktual;
   final Value<int?> selisih;
   final Value<String?> catatan;
+  final Value<String?> ditutupOleh;
+  final Value<String?> ditutupDisetujuiOleh;
   final Value<ShiftStatus> status;
   final Value<int> createdAt;
   final Value<int> updatedAt;
@@ -17936,6 +18031,8 @@ class ShiftCompanion extends UpdateCompanion<ShiftRow> {
     this.kasAktual = const Value.absent(),
     this.selisih = const Value.absent(),
     this.catatan = const Value.absent(),
+    this.ditutupOleh = const Value.absent(),
+    this.ditutupDisetujuiOleh = const Value.absent(),
     this.status = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -17955,6 +18052,8 @@ class ShiftCompanion extends UpdateCompanion<ShiftRow> {
     this.kasAktual = const Value.absent(),
     this.selisih = const Value.absent(),
     this.catatan = const Value.absent(),
+    this.ditutupOleh = const Value.absent(),
+    this.ditutupDisetujuiOleh = const Value.absent(),
     required ShiftStatus status,
     required int createdAt,
     required int updatedAt,
@@ -17981,6 +18080,8 @@ class ShiftCompanion extends UpdateCompanion<ShiftRow> {
     Expression<int>? kasAktual,
     Expression<int>? selisih,
     Expression<String>? catatan,
+    Expression<String>? ditutupOleh,
+    Expression<String>? ditutupDisetujuiOleh,
     Expression<String>? status,
     Expression<int>? createdAt,
     Expression<int>? updatedAt,
@@ -18000,6 +18101,9 @@ class ShiftCompanion extends UpdateCompanion<ShiftRow> {
       if (kasAktual != null) 'kas_aktual': kasAktual,
       if (selisih != null) 'selisih': selisih,
       if (catatan != null) 'catatan': catatan,
+      if (ditutupOleh != null) 'ditutup_oleh': ditutupOleh,
+      if (ditutupDisetujuiOleh != null)
+        'ditutup_disetujui_oleh': ditutupDisetujuiOleh,
       if (status != null) 'status': status,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -18021,6 +18125,8 @@ class ShiftCompanion extends UpdateCompanion<ShiftRow> {
     Value<int?>? kasAktual,
     Value<int?>? selisih,
     Value<String?>? catatan,
+    Value<String?>? ditutupOleh,
+    Value<String?>? ditutupDisetujuiOleh,
     Value<ShiftStatus>? status,
     Value<int>? createdAt,
     Value<int>? updatedAt,
@@ -18040,6 +18146,8 @@ class ShiftCompanion extends UpdateCompanion<ShiftRow> {
       kasAktual: kasAktual ?? this.kasAktual,
       selisih: selisih ?? this.selisih,
       catatan: catatan ?? this.catatan,
+      ditutupOleh: ditutupOleh ?? this.ditutupOleh,
+      ditutupDisetujuiOleh: ditutupDisetujuiOleh ?? this.ditutupDisetujuiOleh,
       status: status ?? this.status,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -18087,6 +18195,14 @@ class ShiftCompanion extends UpdateCompanion<ShiftRow> {
     if (catatan.present) {
       map['catatan'] = Variable<String>(catatan.value);
     }
+    if (ditutupOleh.present) {
+      map['ditutup_oleh'] = Variable<String>(ditutupOleh.value);
+    }
+    if (ditutupDisetujuiOleh.present) {
+      map['ditutup_disetujui_oleh'] = Variable<String>(
+        ditutupDisetujuiOleh.value,
+      );
+    }
     if (status.present) {
       map['status'] = Variable<String>(
         $ShiftTable.$converterstatus.toSql(status.value),
@@ -18122,6 +18238,8 @@ class ShiftCompanion extends UpdateCompanion<ShiftRow> {
           ..write('kasAktual: $kasAktual, ')
           ..write('selisih: $selisih, ')
           ..write('catatan: $catatan, ')
+          ..write('ditutupOleh: $ditutupOleh, ')
+          ..write('ditutupDisetujuiOleh: $ditutupDisetujuiOleh, ')
           ..write('status: $status, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -56940,6 +57058,8 @@ typedef $$ShiftTableCreateCompanionBuilder =
       Value<int?> kasAktual,
       Value<int?> selisih,
       Value<String?> catatan,
+      Value<String?> ditutupOleh,
+      Value<String?> ditutupDisetujuiOleh,
       required ShiftStatus status,
       required int createdAt,
       required int updatedAt,
@@ -56960,6 +57080,8 @@ typedef $$ShiftTableUpdateCompanionBuilder =
       Value<int?> kasAktual,
       Value<int?> selisih,
       Value<String?> catatan,
+      Value<String?> ditutupOleh,
+      Value<String?> ditutupDisetujuiOleh,
       Value<ShiftStatus> status,
       Value<int> createdAt,
       Value<int> updatedAt,
@@ -57146,6 +57268,16 @@ class $$ShiftTableFilterComposer extends Composer<_$AppDatabase, $ShiftTable> {
 
   ColumnFilters<String> get catatan => $composableBuilder(
     column: $table.catatan,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ditutupOleh => $composableBuilder(
+    column: $table.ditutupOleh,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ditutupDisetujuiOleh => $composableBuilder(
+    column: $table.ditutupDisetujuiOleh,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -57394,6 +57526,16 @@ class $$ShiftTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get ditutupOleh => $composableBuilder(
+    column: $table.ditutupOleh,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ditutupDisetujuiOleh => $composableBuilder(
+    column: $table.ditutupDisetujuiOleh,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get status => $composableBuilder(
     column: $table.status,
     builder: (column) => ColumnOrderings(column),
@@ -57525,6 +57667,16 @@ class $$ShiftTableAnnotationComposer
 
   GeneratedColumn<String> get catatan =>
       $composableBuilder(column: $table.catatan, builder: (column) => column);
+
+  GeneratedColumn<String> get ditutupOleh => $composableBuilder(
+    column: $table.ditutupOleh,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get ditutupDisetujuiOleh => $composableBuilder(
+    column: $table.ditutupDisetujuiOleh,
+    builder: (column) => column,
+  );
 
   GeneratedColumnWithTypeConverter<ShiftStatus, String> get status =>
       $composableBuilder(column: $table.status, builder: (column) => column);
@@ -57756,6 +57908,8 @@ class $$ShiftTableTableManager
                 Value<int?> kasAktual = const Value.absent(),
                 Value<int?> selisih = const Value.absent(),
                 Value<String?> catatan = const Value.absent(),
+                Value<String?> ditutupOleh = const Value.absent(),
+                Value<String?> ditutupDisetujuiOleh = const Value.absent(),
                 Value<ShiftStatus> status = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
@@ -57774,6 +57928,8 @@ class $$ShiftTableTableManager
                 kasAktual: kasAktual,
                 selisih: selisih,
                 catatan: catatan,
+                ditutupOleh: ditutupOleh,
+                ditutupDisetujuiOleh: ditutupDisetujuiOleh,
                 status: status,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -57794,6 +57950,8 @@ class $$ShiftTableTableManager
                 Value<int?> kasAktual = const Value.absent(),
                 Value<int?> selisih = const Value.absent(),
                 Value<String?> catatan = const Value.absent(),
+                Value<String?> ditutupOleh = const Value.absent(),
+                Value<String?> ditutupDisetujuiOleh = const Value.absent(),
                 required ShiftStatus status,
                 required int createdAt,
                 required int updatedAt,
@@ -57812,6 +57970,8 @@ class $$ShiftTableTableManager
                 kasAktual: kasAktual,
                 selisih: selisih,
                 catatan: catatan,
+                ditutupOleh: ditutupOleh,
+                ditutupDisetujuiOleh: ditutupDisetujuiOleh,
                 status: status,
                 createdAt: createdAt,
                 updatedAt: updatedAt,

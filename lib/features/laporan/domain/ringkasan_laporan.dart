@@ -9,6 +9,9 @@ class RingkasanLaporan {
     required this.jamRamai,
     required this.metodeBayar,
     required this.produkTerlaris,
+    this.penjualanKotor = 0,
+    this.diskon = 0,
+    this.serviceCharge = 0,
     this.pajakService = 0,
     this.totalPenerimaan = 0,
     this.marginProduk = const [],
@@ -22,8 +25,18 @@ class RingkasanLaporan {
   /// Penjualan tanpa pajak dan service, setelah diskon dan refund (sama dengan Laba rugi).
   final int penjualanBersih;
 
+  /// Standar POS (AT1 + AT6b, 2026-12-01): harga sebelum diskon apa pun, dan semua diskon.
+  final int penjualanKotor;
+  final int diskon;
+
+  /// Service charge yang dipungut (titipan karyawan, bukan pendapatan), setelah refund.
+  final int serviceCharge;
+
   /// Pajak dan service charge yang dipungut, setelah refund. Ditampilkan terpisah dari penjualan bersih.
   final int pajakService;
+
+  /// Pajak (PB1/PPN) saja.
+  int get pajak => pajakService - serviceCharge;
 
   /// Semua uang yang diterima dari pelanggan (bersih + pajak + service), setelah refund.
   final int totalPenerimaan;

@@ -341,8 +341,17 @@ class _IsiLaporan extends StatelessWidget {
                   children: [
                     Text('Uang diterima', style: AppTypography.bodyEmphasis),
                     const SizedBox(height: AppSpacing.sm),
-                    _barisUang('Penjualan bersih', ringkasan.penjualanBersih),
-                    _barisUang('Pajak dan service', ringkasan.pajakService, key: const Key('laporan.pajakService')),
+                    // Susunan standar POS (AT1 + AT6b, keputusan 2026-12-01): kotor - diskon = bersih; service
+                    // charge (titipan karyawan) dan pajak di luar penjualan bersih.
+                    if (ringkasan.diskon != 0) ...[
+                      _barisUang('Penjualan kotor', ringkasan.penjualanKotor, key: const Key('laporan.penjualanKotor')),
+                      _barisUang('Diskon', -ringkasan.diskon, key: const Key('laporan.diskon')),
+                    ],
+                    _barisUang('Penjualan bersih', ringkasan.penjualanBersih, tebal: ringkasan.diskon != 0),
+                    if (ringkasan.serviceCharge != 0)
+                      _barisUang('Service charge (untuk karyawan)', ringkasan.serviceCharge,
+                          key: const Key('laporan.serviceCharge')),
+                    _barisUang('Pajak', ringkasan.pajak, key: const Key('laporan.pajakService')),
                     const Divider(height: AppSpacing.lg),
                     _barisUang('Total penerimaan', ringkasan.totalPenerimaan,
                         tebal: true, key: const Key('laporan.totalPenerimaan')),

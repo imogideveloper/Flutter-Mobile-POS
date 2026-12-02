@@ -92,7 +92,12 @@ class LaporanRepository {
     // transaksi setelah dikurangi refund yang tercatat di HP ini (lihat angka_penjualan.dart).
     final transaksiList = await _transaksiDao.transaksiPenjualanRentang(outletId, awalMs, akhirMs);
     final transaksiIds = [for (final t in transaksiList) t.id];
-    final angka = angkaPenjualanPerTransaksi(transaksiList, await _transaksiDao.totalRefundPerTransaksi(transaksiIds));
+    final angka = angkaPenjualanPerTransaksi(
+      transaksiList,
+      await _transaksiDao.totalRefundPerTransaksi(transaksiIds),
+      diskonItemPerTransaksi: await _transaksiDao.diskonItemPerTransaksi(transaksiIds),
+      servicePerTransaksi: await _transaksiDao.servicePerTransaksi(transaksiIds),
+    );
     final angkaTotal = jumlahkanAngkaPenjualan(angka.values);
 
     final items = await _itemSetelahRefund(await _transaksiDao.itemUntukTransaksiList(transaksiIds));
@@ -198,6 +203,9 @@ class LaporanRepository {
 
     return RingkasanLaporan(
       penjualanBersih: penjualanBersih,
+      penjualanKotor: angkaTotal.penjualanKotor,
+      diskon: angkaTotal.diskon,
+      serviceCharge: angkaTotal.serviceCharge,
       pajakService: angkaTotal.pajakService,
       totalPenerimaan: angkaTotal.totalPenerimaan,
       labaKotor: labaKotor,

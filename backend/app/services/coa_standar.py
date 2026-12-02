@@ -29,9 +29,11 @@ AKUN_STANDAR: tuple[Akun, ...] = (
     Akun("1-2100", "Peralatan & perlengkapan usaha", "aset", "debit"),
     Akun("1-2200", "Akumulasi penyusutan peralatan", "aset", "kredit"),
     Akun("2-1100", "Utang usaha (pemasok)", "kewajiban", "kredit"),
-    Akun("2-1200", "Utang pajak (PB1/PPN dan service dipungut)", "kewajiban", "kredit"),
+    Akun("2-1200", "Utang pajak (PB1/PPN dipungut)", "kewajiban", "kredit"),
     Akun("2-1300", "Pendapatan diterima di muka (deposit pelanggan)", "kewajiban", "kredit"),
     Akun("2-1400", "Utang gaji", "kewajiban", "kredit"),
+    # AT1 (keputusan 2026-12-01): service charge adalah titipan untuk karyawan, bukan pendapatan.
+    Akun("2-1500", "Service charge untuk karyawan (titipan)", "kewajiban", "kredit"),
     Akun("3-1000", "Modal pemilik", "ekuitas", "kredit"),
     Akun("3-2000", "Prive", "ekuitas", "debit"),
     Akun("3-3000", "Laba ditahan", "ekuitas", "kredit"),
@@ -65,6 +67,7 @@ AKUN_KATEGORI_PENGELUARAN: dict[str, str] = {
     "pemasaran": "6-1400",
     "perawatan": "6-1500",
     "lainnya": "6-9000",
+    "bagi_service": "2-1500",  # pembagian titipan service charge: mengurangi kewajiban, bukan beban
 }
 
 # Jenis baris ekspor akuntansi (routers/ekspor_akuntansi.py) yang akunnya tetap.

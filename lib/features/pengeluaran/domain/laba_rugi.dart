@@ -12,6 +12,8 @@ class LabaRugi {
     required this.belanjaBahan,
     required this.pajakDipungut,
     required this.jumlahTransaksi,
+    this.serviceCharge = 0,
+    this.serviceChargeDibagikan = 0,
   });
 
   factory LabaRugi.dariJson(Map<String, dynamic> j) => LabaRugi(
@@ -28,6 +30,8 @@ class LabaRugi {
         labaBersih: _rp(j['laba_bersih']),
         belanjaBahan: _rp(j['belanja_bahan']),
         pajakDipungut: _rp(j['pajak_dipungut']),
+        serviceCharge: _rp(j['service_charge']),
+        serviceChargeDibagikan: _rp(j['service_charge_dibagikan']),
         jumlahTransaksi: (j['jumlah_transaksi'] as num).toInt(),
       );
 
@@ -41,6 +45,10 @@ class LabaRugi {
   final int labaBersih;
   final int belanjaBahan;
   final int pajakDipungut;
+
+  /// AT1 (2026-12-01): service charge yang dipungut (titipan karyawan) dan yang sudah dibagikan.
+  final int serviceCharge;
+  final int serviceChargeDibagikan;
   final int jumlahTransaksi;
 
   bool get rugi => labaBersih < 0;

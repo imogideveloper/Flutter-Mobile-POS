@@ -8,10 +8,10 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.pengeluaran import Pengeluaran
+from app.models.pengeluaran import KATEGORI_BAGI_SERVICE, Pengeluaran
 from app.models.outlet import Outlet
 from app.schemas.laporan import BiayaKategoriOut, LabaRugiKonsolidasiOut, LabaRugiOut, LabaRugiOutletOut
-from app.services.laporan_service import _DUA_DESIMAL, item_penjualan, transaksi_penjualan
+from app.services.laporan_service import _DUA_DESIMAL, diskon_item_per_transaksi, item_penjualan, transaksi_penjualan
 
 # Belanja bahan sudah tercermin di HPP penjualan; tidak dikurangkan dua kali.
 _KATEGORI_HPP = "belanja_bahan"
@@ -26,10 +26,20 @@ async def laba_rugi(
     items = await item_penjualan(db, [p.transaksi.id for p in penjualan])
 
     nol = Decimal("0")
-    penjualan_kotor = sum((Decimal(p.transaksi.subtotal) * p.sisa for p in penjualan), nol).quantize(_DUA_DESIMAL)
-    diskon = sum((Decimal(p.transaksi.total_diskon) * p.sisa for p in penjualan), nol).quantize(_DUA_DESIMAL)
+    # AT6b (keputusan 2026-12-01, "laporan sinkron"): diskon per item (disimpan di baris item, tidak di
+    # transaksi.total_diskon) ikut baris Diskon, dan penjualan kotor = harga sebelum diskon apa pun.
+    # Dulu penjualan kotor sudah dipotong diskon item dan baris Diskon hanya diskon transaksi; penjualan
+    # bersih tidak berubah.
+    diskon_item = await diskon_item_per_transaksi(db, [p.transaksi.id for p in penjualan])
+    penjualan_kotor = sum(
+        ((Decimal(p.transaksi.subtotal) + diskon_item.get(p.transaksi.id, nol)) * p.sisa for p in penjualan), nol
+    ).quantize(_DUA_DESIMAL)
+    diskon = sum(
+        ((Decimal(p.transaksi.total_diskon) + diskon_item.get(p.transaksi.id, nol)) * p.sisa for p in penjualan), nol
+    ).quantize(_DUA_DESIMAL)
     penjualan_bersih = penjualan_kotor - diskon
-    pajak = sum((p.pajak_service for p in penjualan), nol)
+    service_charge = sum((p.service_charge for p in penjualan), nol)
+    pajak = sum((p.pajak_service for p in penjualan), nol) - service_charge
     hpp = sum((Decimal(i.item.hpp_satuan) * i.qty_hpp for i in items), nol)
     laba_kotor = penjualan_bersih - hpp
 
@@ -48,10 +58,13 @@ async def laba_rugi(
 
     per_kategori: dict[str, Decimal] = {}
     belanja_bahan = nol
+    bagi_service = nol
     for b in baris:
         jumlah = Decimal(b.jumlah)
         if b.kategori == _KATEGORI_HPP:
             belanja_bahan += jumlah
+        elif b.kategori == KATEGORI_BAGI_SERVICE:
+            bagi_service += jumlah  # pembagian titipan service charge ke karyawan: bukan biaya
         else:
             per_kategori[b.kategori] = per_kategori.get(b.kategori, nol) + jumlah
     total_biaya = sum(per_kategori.values(), nol)
@@ -69,6 +82,8 @@ async def laba_rugi(
         laba_bersih=laba_kotor - total_biaya,
         belanja_bahan=belanja_bahan,
         pajak_dipungut=pajak,
+        service_charge=service_charge,
+        service_charge_dibagikan=bagi_service,
         jumlah_transaksi=len(penjualan),
     )
 

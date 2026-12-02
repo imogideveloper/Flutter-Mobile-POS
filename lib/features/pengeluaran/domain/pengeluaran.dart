@@ -12,6 +12,8 @@ const kategoriPengeluaran = <String, String>{
   'pemasaran': 'Pemasaran',
   'perawatan': 'Perawatan',
   'lainnya': 'Lainnya',
+  // AT1 (2026-12-01): service charge dibagikan ke karyawan. Mengurangi titipan service, bukan biaya.
+  'bagi_service': 'Bagi service charge ke karyawan',
 };
 
 String labelKategoriPengeluaran(String kode) => kategoriPengeluaran[kode] ?? kode;

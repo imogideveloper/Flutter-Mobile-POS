@@ -23,6 +23,11 @@ class Shift extends Table {
   IntColumn get kasAktual => integer().nullable()();
   IntColumn get selisih => integer().nullable()();
   TextColumn get catatan => text().nullable()();
+
+  /// AT28 (standar POS, keputusan 2026-12-01): siapa yang menutup shift, dan bila shift milik orang lain
+  /// ditutup kasir tanpa wewenang, Owner/Manajer yang menyetujui lewat PIN. Id pengguna lokal.
+  TextColumn get ditutupOleh => text().nullable()();
+  TextColumn get ditutupDisetujuiOleh => text().nullable()();
   TextColumn get status => textEnum<ShiftStatus>()();
   IntColumn get createdAt => integer()();
   IntColumn get updatedAt => integer()();

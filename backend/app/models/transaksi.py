@@ -52,6 +52,10 @@ class Shift(Base, UUIDPkMixin, TimestampMixin):
     selisih: Mapped[float | None] = mapped_column(Money, nullable=True)
     catatan: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(20), default="buka")
+    # AT28 (standar POS 2026-12-01): siapa yang menutup shift dan Owner/Manajer yang menyetujui bila
+    # shift milik orang lain ditutup kasir tanpa wewenang.
+    ditutup_oleh: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("pengguna.id"), nullable=True)
+    ditutup_disetujui_oleh: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("pengguna.id"), nullable=True)
 
 
 class KasShift(Base, UUIDPkMixin, TimestampMixin):

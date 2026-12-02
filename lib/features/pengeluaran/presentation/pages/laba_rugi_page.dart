@@ -153,8 +153,9 @@ class _LabaRugiPageState extends ConsumerState<LabaRugiPage> {
         ),
         const SizedBox(height: AppSpacing.md),
         Text(
-          'Catatan: pajak/service yang dipungut (Rp ${formatRupiahDigits(d.pajakDipungut)}) bukan pendapatan '
-          'sehingga tidak dihitung. Belanja bahan (Rp ${formatRupiahDigits(d.belanjaBahan)}) tidak dikurangkan lagi '
+          'Catatan: pajak yang dipungut (Rp ${formatRupiahDigits(d.pajakDipungut)}) dan service charge '
+          '(Rp ${formatRupiahDigits(d.serviceCharge)}, titipan untuk karyawan; sudah dibagikan '
+          'Rp ${formatRupiahDigits(d.serviceChargeDibagikan)}) bukan pendapatan sehingga tidak dihitung. Belanja bahan (Rp ${formatRupiahDigits(d.belanjaBahan)}) tidak dikurangkan lagi '
           'karena sudah tercermin di HPP. Refund sudah dikurangkan dari penjualan; HPP hanya dikurangi untuk barang '
           'yang dikembalikan ke stok.',
           key: const Key('labaRugi.catatan'),

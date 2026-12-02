@@ -98,3 +98,75 @@ async def test_push_offline_dengan_pelanggan_yang_tidak_ada_di_server_tetap_dite
     assert resp.json()["transaksi"][0]["status"] == "diterima"
     row = (await db_session.execute(select(Transaksi).where(Transaksi.id == uuid.UUID(transaksi_id)))).scalar_one()
     assert row.pelanggan_id is None
+
+
+async def test_penutup_shift_milik_orang_lain_dicatat_beserta_penyetuju_dan_audit(
+    client: AsyncClient, db_session: AsyncSession, toko_a, toko_b
+) -> None:
+    """AT28 (standar POS 2026-12-01): shift dibuka Kasir, ditutup kasir lain dengan PIN Owner."""
+    from app.models.akun import Pengguna
+    from app.models.audit import AuditLog
+
+    kasir = Pengguna(toko_id=toko_a.toko.id, role_id=toko_a.role.id, nama="Kasir Pagi", no_hp="081200000011")
+    kasir2 = Pengguna(toko_id=toko_a.toko.id, role_id=toko_a.role.id, nama="Kasir Sore", no_hp="081200000012")
+    db_session.add_all([kasir, kasir2])
+    await db_session.commit()
+    perangkat = await buat_perangkat(db_session, toko_a.toko.id, toko_a.outlet.id)
+    shift_id = str(uuid.uuid4())
+    sekarang = datetime.now(UTC).isoformat()
+
+    resp = await client.post(
+        "/sync/push",
+        headers=toko_a.headers,
+        json={
+            "perangkat_id": str(perangkat.id),
+            "shift": [
+                {
+                    "id": shift_id,
+                    "outlet_id": str(toko_a.outlet.id),
+                    "dibuka_pada": sekarang,
+                    "ditutup_pada": sekarang,
+                    "modal_awal": "0",
+                    "kas_aktual": "0",
+                    "status": "tutup",
+                    "pengguna_id": str(kasir.id),
+                    "ditutup_oleh": str(kasir2.id),
+                    "ditutup_disetujui_oleh": str(toko_a.pengguna.id),
+                }
+            ],
+        },
+    )
+    assert resp.json()["shift"][0]["status"] == "diterima"
+    shift = (await db_session.execute(select(Shift).where(Shift.id == uuid.UUID(shift_id)))).scalar_one()
+    await db_session.refresh(shift)
+    assert shift.pengguna_id == kasir.id
+    assert shift.ditutup_oleh == kasir2.id
+    assert shift.ditutup_disetujui_oleh == toko_a.pengguna.id
+    audit = (
+        await db_session.execute(select(AuditLog).where(AuditLog.aksi == "tutup_shift_orang_lain"))
+    ).scalar_one()
+    assert audit.record_id == shift.id
+
+    # Id pengguna toko lain tidak disimpan.
+    shift2 = str(uuid.uuid4())
+    await client.post(
+        "/sync/push",
+        headers=toko_a.headers,
+        json={
+            "perangkat_id": str(perangkat.id),
+            "shift": [
+                {
+                    "id": shift2,
+                    "outlet_id": str(toko_a.outlet.id),
+                    "dibuka_pada": sekarang,
+                    "ditutup_pada": sekarang,
+                    "status": "tutup",
+                    "kas_aktual": "0",
+                    "ditutup_oleh": str(toko_b.pengguna.id),
+                }
+            ],
+        },
+    )
+    s2 = (await db_session.execute(select(Shift).where(Shift.id == uuid.UUID(shift2)))).scalar_one()
+    await db_session.refresh(s2)
+    assert s2.ditutup_oleh is None

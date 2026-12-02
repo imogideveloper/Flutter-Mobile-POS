@@ -521,10 +521,15 @@ class SyncRepository {
         if (s.catatan != null) 'catatan': s.catatan,
         'status': s.status.name,
         if (idServer != null) 'pengguna_id': idServer,
+        if (await _idServerPengguna(s.ditutupOleh) case final id?) 'ditutup_oleh': id,
+        if (await _idServerPengguna(s.ditutupDisetujuiOleh) case final id?) 'ditutup_disetujui_oleh': id,
       });
     }
     return hasil;
   }
+
+  Future<String?> _idServerPengguna(String? idLokal) async =>
+      idLokal == null ? null : (await penggunaDao.cariById(idLokal))?.serverPenggunaId;
 
   /// Kas masuk/keluar milik shift yang ikut dikirim ([shiftPayload]). Tanpa ini kas yang
   /// seharusnya di server (modal + tunai + kas masuk - kas keluar) tidak sama dengan di HP.

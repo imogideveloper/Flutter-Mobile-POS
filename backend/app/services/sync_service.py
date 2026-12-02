@@ -53,6 +53,7 @@ from app.schemas.sync import (
     SyncPushOut,
 )
 from app.core.deps import require_outlet_access
+from app.services.audit_service import catat_audit
 from app.services.checkout_service import checkout as checkout_service
 from app.services.fitur_service import (
     kebutuhan_fitur_toko,
@@ -241,6 +242,37 @@ async def _push_satu_status_pesanan(db: AsyncSession, toko_id: uuid.UUID, item: 
     return HasilItemPush(id=item.id, status="diterima")
 
 
+async def _pengguna_toko_atau_none(
+    db: AsyncSession, toko_id: uuid.UUID, pengguna_id: uuid.UUID | None
+) -> uuid.UUID | None:
+    if pengguna_id is None:
+        return None
+    p = await db.get(Pengguna, pengguna_id)
+    return p.id if p is not None and p.toko_id == toko_id else None
+
+
+async def _catat_penutup_shift(db: AsyncSession, toko_id: uuid.UUID, shift: Shift, item: ShiftPushIn) -> None:
+    """AT28 (standar POS 2026-12-01): simpan siapa yang menutup shift dan penyetujunya, dan catat di
+    audit bila penutup bukan pembuka shift. Id pengguna dari toko lain diabaikan. Aturan siapa yang
+    boleh menutup ditegakkan di HP (offline-first: shift sudah tertutup di HP saat sampai di sini)."""
+    shift.ditutup_oleh = await _pengguna_toko_atau_none(db, toko_id, item.ditutup_oleh)
+    shift.ditutup_disetujui_oleh = await _pengguna_toko_atau_none(db, toko_id, item.ditutup_disetujui_oleh)
+    if shift.ditutup_oleh is not None and shift.ditutup_oleh != shift.pengguna_id:
+        await catat_audit(
+            db,
+            toko_id=toko_id,
+            pengguna_id=shift.ditutup_oleh,
+            aksi="tutup_shift_orang_lain",
+            tabel="shift",
+            record_id=shift.id,
+            data_baru={
+                "pembuka": str(shift.pengguna_id),
+                "ditutup_oleh": str(shift.ditutup_oleh),
+                "disetujui_oleh": str(shift.ditutup_disetujui_oleh) if shift.ditutup_disetujui_oleh else None,
+            },
+        )
+
+
 async def _push_satu_shift(
     db: AsyncSession, toko_id: uuid.UUID, pengguna_id: uuid.UUID, role_id: uuid.UUID, item: ShiftPushIn
 ) -> HasilItemPush:
@@ -269,6 +301,7 @@ async def _push_satu_shift(
             existing.selisih = (item.kas_aktual - kas_seharusnya) if item.kas_aktual is not None else None
             existing.ditutup_pada = item.ditutup_pada
             existing.status = "tutup"
+            await _catat_penutup_shift(db, toko_id, existing, item)
         else:
             # Masih 'buka' - cuma field non-rekonsiliasi (catatan dkk) yang
             # relevan diperbarui; kas_seharusnya/kas_aktual/selisih TIDAK
@@ -306,6 +339,8 @@ async def _push_satu_shift(
     )
     db.add(shift_baru)
     await db.flush()
+    if item.status == "tutup":
+        await _catat_penutup_shift(db, toko_id, shift_baru, item)
     await validasi_dan_tandai(
         db, toko_id=toko_id, pengguna_id=pengguna_id_efektif, outlet_id=item.outlet_id,
         kode_izin="shift.buka_tutup", operasi="shift", tabel="shift", record_id=shift_baru.id,

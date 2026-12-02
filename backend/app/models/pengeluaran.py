@@ -19,7 +19,10 @@ KATEGORI_PENGELUARAN = (
     "pemasaran",
     "perawatan",
     "lainnya",
+    "bagi_service",  # AT1: pembagian service charge ke karyawan (mengurangi titipan, bukan biaya)
 )
+
+KATEGORI_BAGI_SERVICE = "bagi_service"
 
 
 class Pengeluaran(Base, UUIDPkMixin, TimestampMixin):
@@ -28,7 +31,7 @@ class Pengeluaran(Base, UUIDPkMixin, TimestampMixin):
         CheckConstraint("jumlah > 0", name="ck_pengeluaran_jumlah"),
         CheckConstraint(
             "kategori IN ('belanja_bahan','gas_lpg','kemasan','gaji','sewa','listrik_air',"
-            "'pemasaran','perawatan','lainnya')",
+            "'pemasaran','perawatan','lainnya','bagi_service')",
             name="ck_pengeluaran_kategori",
         ),
     )

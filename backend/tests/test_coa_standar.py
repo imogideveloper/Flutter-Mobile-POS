@@ -16,8 +16,10 @@ def test_kode_akun_unik_dan_semua_kategori_pengeluaran_terpetakan() -> None:
     kode = [a.kode for a in AKUN_STANDAR]
     assert len(kode) == len(set(kode))
     assert set(AKUN_KATEGORI_PENGELUARAN) == set(KATEGORI_PENGELUARAN), "setiap kategori pengeluaran punya akun"
-    for k in AKUN_KATEGORI_PENGELUARAN.values():
-        assert AKUN_PER_KODE[k].kelompok in {"hpp", "beban"}
+    for kategori, k in AKUN_KATEGORI_PENGELUARAN.items():
+        # bagi_service (AT1 2026-12-01) mengurangi titipan service charge karyawan, bukan beban.
+        harap = {"kewajiban"} if kategori == "bagi_service" else {"hpp", "beban"}
+        assert AKUN_PER_KODE[k].kelompok in harap, kategori
     assert AKUN_PER_KODE[AKUN_KATEGORI_PENGELUARAN["sewa"]].nama == "Beban sewa"
     assert AKUN_PER_KODE[AKUN_KATEGORI_PENGELUARAN["listrik_air"]].nama == "Beban listrik & air"
 

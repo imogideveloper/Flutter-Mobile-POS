@@ -1,3 +1,4 @@
+import '../../../core/database/app_database.dart' show ShiftRow;
 import '../../../core/utils/id_generator.dart';
 import '../domain/shift.dart';
 import '../domain/shift_mapper.dart';
@@ -36,8 +37,18 @@ class ShiftRepository {
     required String shiftId,
     required int kasSeharusnya,
     required int kasAktual,
+    String? ditutupOleh,
+    String? disetujuiOleh,
   }) =>
-      _dao.tutupShift(shiftId: shiftId, kasSeharusnya: kasSeharusnya, kasAktual: kasAktual);
+      _dao.tutupShift(
+        shiftId: shiftId,
+        kasSeharusnya: kasSeharusnya,
+        kasAktual: kasAktual,
+        ditutupOleh: ditutupOleh,
+        disetujuiOleh: disetujuiOleh,
+      );
+
+  Future<ShiftRow?> cariShift(String id) => _dao.cariShift(id);
 
   /// Kas seharusnya di laci untuk shift ini, dihitung otomatis (AT4); lihat [ShiftDao.hitungKasSeharusnya].
   Future<int> hitungKasSeharusnya(String shiftId) => _dao.hitungKasSeharusnya(shiftId);

@@ -97,6 +97,8 @@ class ShiftDao extends DatabaseAccessor<AppDatabase> with _$ShiftDaoMixin {
     return s.modalAwal + tunaiMasuk + kasMasuk - kasKeluar - refundTunai.round();
   }
 
+  Future<ShiftRow?> cariShift(String id) => (select(shift)..where((t) => t.id.equals(id))).getSingleOrNull();
+
   Future<ShiftRow?> shiftTerbukaDiOutlet(String outletId) =>
       (select(shift)
             ..where((t) =>
@@ -144,10 +146,14 @@ class ShiftDao extends DatabaseAccessor<AppDatabase> with _$ShiftDaoMixin {
     required String shiftId,
     required int kasSeharusnya,
     required int kasAktual,
+    String? ditutupOleh,
+    String? disetujuiOleh,
   }) async {
     final now = DateTime.now().toUtc().millisecondsSinceEpoch;
     await (update(shift)..where((t) => t.id.equals(shiftId))).write(ShiftCompanion(
       ditutupPada: Value(now),
+      ditutupOleh: Value(ditutupOleh),
+      ditutupDisetujuiOleh: Value(disetujuiOleh),
       kasSeharusnya: Value(kasSeharusnya),
       kasAktual: Value(kasAktual),
       selisih: Value(kasAktual - kasSeharusnya),
