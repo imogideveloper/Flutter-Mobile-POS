@@ -408,23 +408,23 @@ class _BayarPageState extends ConsumerState<BayarPage> {
                       },
                     ),
                     const SizedBox(height: AppSpacing.sm),
+                    // Jarak hanya di antara tombol, supaya baris selebar kolom di atasnya.
                     Row(
                       children: [
-                        for (final nominal in saranUangDiterima(total))
+                        for (final (i, nominal) in saranUangDiterima(total).indexed) ...[
+                          if (i > 0) const SizedBox(width: AppSpacing.sm),
                           Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.only(right: AppSpacing.xs),
-                              child: OutlinedButton(
-                                onPressed: () => setState(
-                                  () => _uangDiterimaController.text = formatRupiahDigits(nominal),
-                                ),
-                                child: Text(
-                                  nominal == total ? 'Uang pas' : formatRupiahDigits(nominal),
-                                  style: const TextStyle(fontSize: 12),
-                                ),
+                            child: OutlinedButton(
+                              onPressed: () => setState(
+                                () => _uangDiterimaController.text = formatRupiahDigits(nominal),
+                              ),
+                              child: Text(
+                                nominal == total ? 'Uang pas' : formatRupiahDigits(nominal),
+                                style: const TextStyle(fontSize: 14),
                               ),
                             ),
                           ),
+                        ],
                       ],
                     ),
                     const SizedBox(height: AppSpacing.lg),

@@ -232,7 +232,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    expect(find.text('Ubah Pengguna'), findsOneWidget);
+    expect(find.text('Ubah karyawan'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('penggunaForm.nama')), 'Budi Updated');
     await tester.tap(find.byKey(const Key('penggunaForm.outlet.outlet-1')));
     await tester.tap(find.byKey(const Key('penggunaForm.simpan')));

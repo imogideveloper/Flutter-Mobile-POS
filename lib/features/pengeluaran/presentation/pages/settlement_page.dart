@@ -144,7 +144,7 @@ class _SettlementPageState extends ConsumerState<SettlementPage> {
     }
   }
 
-  String _rp(int n) => '${n < 0 ? '-' : ''}Rp ${formatRupiahDigits(n.abs())}';
+  String _rp(int n) => '${n < 0 ? '-' : ''}Rp${formatRupiahDigits(n.abs())}';
 
   @override
   Widget build(BuildContext context) {

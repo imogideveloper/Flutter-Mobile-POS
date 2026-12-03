@@ -79,7 +79,7 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Hapus pengeluaran?'),
-        content: Text('${labelKategoriPengeluaran(item.kategori)} Rp ${formatRupiahDigits(item.jumlah)}'),
+        content: Text('${labelKategoriPengeluaran(item.kategori)} Rp${formatRupiahDigits(item.jumlah)}'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
           FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Hapus')),
@@ -154,7 +154,7 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
       children: [
         PitaHeader(
           label: 'Total pengeluaran',
-          nilai: 'Rp ${formatRupiahDigits(data.total)}',
+          nilai: 'Rp${formatRupiahDigits(data.total)}',
           nilaiKey: const Key('pengeluaran.total'),
           keterangan: '${data.item.length} catatan',
         ),
@@ -171,7 +171,7 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
                   child: Row(
                     children: [
                       Expanded(child: Text(labelKategoriPengeluaran(e.key))),
-                      Text('Rp ${formatRupiahDigits(e.value)}', style: AppTypography.bodyEmphasis),
+                      Text('Rp${formatRupiahDigits(e.value)}', style: AppTypography.bodyEmphasis),
                     ],
                   ),
                 ),
@@ -195,7 +195,7 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('Rp ${formatRupiahDigits(item.jumlah)}', style: AppTypography.bodyEmphasis),
+                    Text('Rp${formatRupiahDigits(item.jumlah)}', style: AppTypography.bodyEmphasis),
                     IconButton(
                       key: Key('pengeluaran.hapus.${item.id}'),
                       tooltip: 'Hapus',

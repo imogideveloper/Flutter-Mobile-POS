@@ -52,7 +52,7 @@ class _ShiftTertutup extends StatelessWidget {
         key: const Key('shiftPage.bukaShift'),
         style: tombolEmas.copyWith(minimumSize: const WidgetStatePropertyAll(Size(220, 48))),
         onPressed: () => context.push('/shift/buka'),
-        child: const Text('Buka Shift'),
+        child: const Text('Buka shift'),
       ),
     );
   }
@@ -102,11 +102,11 @@ class _ShiftTerbuka extends ConsumerWidget {
             key: const Key('shiftPage.catatKas'),
             style: tombolEmas.copyWith(minimumSize: const WidgetStatePropertyAll(Size.fromHeight(48))),
             onPressed: () => context.push('/shift/kas', extra: shift.id),
-            child: const Text('Catat Kas Masuk/Keluar'),
+            child: const Text('Catat kas masuk/keluar'),
           ),
           const SizedBox(height: AppSpacing.sm),
           AppSecondaryButton(
-            label: 'Tutup Shift',
+            label: 'Tutup shift',
             fullWidth: true,
             onPressed: () => context.push('/shift/tutup', extra: shift.id),
           ),

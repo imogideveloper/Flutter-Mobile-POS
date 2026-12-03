@@ -80,13 +80,13 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    expect(find.text('Rp 1.000.000'), findsOneWidget);
-    expect(find.text('Rp 700.000'), findsOneWidget);
+    expect(find.text('Rp1.000.000'), findsOneWidget);
+    expect(find.text('Rp700.000'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('deposit.riwayat.p2')));
     await tester.pumpAndSettle();
-    expect(find.text('+Rp 750.000'), findsOneWidget);
-    expect(find.text('-Rp 50.000'), findsOneWidget);
+    expect(find.text('+Rp750.000'), findsOneWidget);
+    expect(find.text('-Rp50.000'), findsOneWidget);
     expect(find.text('2026-11-17 - Ngopi'), findsOneWidget);
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();

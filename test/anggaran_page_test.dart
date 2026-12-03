@@ -109,8 +109,8 @@ void main() {
     expect(find.text('Belum dianggarkan'), findsOneWidget);
     // Angka utama kini di pita dongker (2026-12-02): label dan angka terpisah.
     expect(find.text('Proyeksi selisih akhir bulan'), findsOneWidget);
-    expect((tester.widget(find.byKey(const Key('anggaran.arusKas'))) as Text).data, 'Rp 180.000');
-    expect(find.text('Anggaran Rp 100.000 - terpakai Rp 90.000'), findsOneWidget);
+    expect((tester.widget(find.byKey(const Key('anggaran.arusKas'))) as Text).data, 'Rp180.000');
+    expect(find.text('Anggaran Rp100.000 - terpakai Rp90.000'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('anggaran.atur')));
     await tester.pumpAndSettle();

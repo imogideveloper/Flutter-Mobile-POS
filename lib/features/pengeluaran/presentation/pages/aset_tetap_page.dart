@@ -154,7 +154,7 @@ class _AsetTetapPageState extends ConsumerState<AsetTetapPage> {
     }
   }
 
-  String _rp(int n) => 'Rp ${formatRupiahDigits(n)}';
+  String _rp(int n) => 'Rp${formatRupiahDigits(n)}';
 
   @override
   Widget build(BuildContext context) {

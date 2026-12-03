@@ -48,6 +48,12 @@ class BarisAnggaran {
 
 String bulanIso(DateTime t) => '${t.year.toString().padLeft(4, '0')}-${t.month.toString().padLeft(2, '0')}';
 
+/// Nama bulan untuk ditampilkan ("Desember 2026"), sama dengan Laporan keuangan; ditulis manual agar tidak bergantung pada data lokal tanggal.
+String namaBulanTahun(DateTime t) {
+  const bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  return '${bulan[t.month - 1]} ${t.year}';
+}
+
 /// Anggaran & proyeksi arus kas (IMOGI no. 82). Butuh internet; angka dihitung server.
 class AnggaranPage extends ConsumerStatefulWidget {
   const AnggaranPage({super.key});
@@ -136,7 +142,7 @@ class _AnggaranPageState extends ConsumerState<AnggaranPage> {
       final n = (json as Map)['disalin'] as int;
       showAppToast(
         context,
-        message: n == 0 ? 'Semua kategori sudah punya anggaran' : '$n anggaran disalin dari ${bulanIso(asal)}',
+        message: n == 0 ? 'Semua kategori sudah punya anggaran' : '$n anggaran disalin dari ${namaBulanTahun(asal)}',
         variant: ToastVariant.success,
       );
       await _muat();
@@ -145,7 +151,7 @@ class _AnggaranPageState extends ConsumerState<AnggaranPage> {
     }
   }
 
-  String _fmt(int n) => '${n < 0 ? '-' : ''}Rp ${formatRupiahDigits(n.abs())}';
+  String _fmt(int n) => '${n < 0 ? '-' : ''}Rp${formatRupiahDigits(n.abs())}';
 
   @override
   Widget build(BuildContext context) {
@@ -162,7 +168,7 @@ class _AnggaranPageState extends ConsumerState<AnggaranPage> {
         children: [
           // Pemilih bulan di pita dongker, lalu proyeksi sebagai angka utama (rancangan ulang 2026-12-02).
           PemilihBulanPita(
-            teks: bulanIso(_bulan),
+            teks: namaBulanTahun(_bulan),
             teksKey: const Key('anggaran.bulan'),
             sebelumnyaKey: const Key('anggaran.sebelumnya'),
             berikutnyaKey: const Key('anggaran.berikutnya'),

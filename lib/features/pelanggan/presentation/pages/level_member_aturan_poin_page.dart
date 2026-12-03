@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
+import 'package:apps_pos/core/utils/rupiah_input_formatter.dart';
 import '../../../../core/theme/app_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:apps_pos/core/utils/pesan_gagal.dart';
@@ -32,7 +33,7 @@ class LevelMemberAturanPoinPage extends ConsumerWidget {
     final levelMember = ref.watch(levelMemberProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Level Member & Poin')),
+      appBar: AppBar(title: const Text('Level member & poin')),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.xl),
         children: [
@@ -42,7 +43,7 @@ class LevelMemberAturanPoinPage extends ConsumerWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const SectionHeader(label: 'Level Member'),
+                const SectionHeader(label: 'Level member'),
                 IconButton(
                   key: const Key('levelMemberPoin.tambahLevel'),
                   icon: const Icon(Icons.add_circle_outline),
@@ -94,7 +95,7 @@ class LevelMemberAturanPoinPage extends ConsumerWidget {
           const SizedBox(height: AppSpacing.xl),
           const FiturTerkunci(
             kode: 'poin_loyalitas',
-            child: SectionHeader(label: 'Aturan Poin'),
+            child: SectionHeader(label: 'Aturan poin'),
           ),
           const _AturanPoinForm(),
         ],
@@ -223,7 +224,7 @@ class _LevelMemberDialogState extends ConsumerState<_LevelMemberDialog> {
   Widget build(BuildContext context) {
     final online = isOnlineSaat(ref);
     return AlertDialog(
-      title: Text(_modeEdit ? 'Ubah Level Member' : 'Tambah Level Member'),
+      title: Text(_modeEdit ? 'Ubah level member' : 'Tambah level member'),
       // Isi dialog bisa digulir supaya tidak terpotong saat papan ketik terbuka, dan antar kolom diberi jarak:
       // label mengambang tiap kolom dulu bertabrakan dengan kolom di atasnya (ditemukan di HP 2026-11-23).
       content: SingleChildScrollView(
@@ -305,7 +306,7 @@ class _AturanPoinForm extends ConsumerStatefulWidget {
 
 class _AturanPoinFormState extends ConsumerState<_AturanPoinForm> {
   final _formKey = GlobalKey<FormState>();
-  final _nominalController = TextEditingController(text: '10000');
+  final _nominalController = TextEditingController(text: '10.000');
   final _nilaiTukarController = TextEditingController(text: '100');
   final _minTukarController = TextEditingController(text: '0');
   bool _aktif = true;
@@ -324,8 +325,8 @@ class _AturanPoinFormState extends ConsumerState<_AturanPoinForm> {
   void _isiDariData(AturanPoin? data) {
     if (_terisiDariServer || data == null) return;
     _terisiDariServer = true;
-    _nominalController.text = data.nominalPerPoin.toString();
-    _nilaiTukarController.text = data.nilaiTukarPoin.toString();
+    _nominalController.text = formatRupiahDigits(data.nominalPerPoin);
+    _nilaiTukarController.text = formatRupiahDigits(data.nilaiTukarPoin);
     _minTukarController.text = data.minTukarPoin.toString();
     _aktif = data.aktif;
   }
@@ -343,8 +344,8 @@ class _AturanPoinFormState extends ConsumerState<_AturanPoinForm> {
     });
     try {
       final body = {
-        'nominal_per_poin': _nominalController.text.trim(),
-        'nilai_tukar_poin': _nilaiTukarController.text.trim(),
+        'nominal_per_poin': '${parseRupiahInput(_nominalController.text) ?? 0}',
+        'nilai_tukar_poin': '${parseRupiahInput(_nilaiTukarController.text) ?? 0}',
         'min_tukar_poin': int.tryParse(_minTukarController.text.trim()) ?? 0,
         'aktif': _aktif,
       };
@@ -399,11 +400,8 @@ class _AturanPoinFormState extends ConsumerState<_AturanPoinForm> {
                 prefixText: 'Rp ',
               ),
               keyboardType: TextInputType.number,
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) return 'Wajib diisi';
-                if (int.tryParse(value.trim()) == null) return 'Harus berupa angka';
-                return null;
-              },
+              inputFormatters: [RupiahInputFormatter()],
+              validator: (value) => parseRupiahInput(value ?? '') == null ? 'Wajib diisi' : null,
             ),
             const SizedBox(height: AppSpacing.lg),
             TextFormField(
@@ -415,11 +413,8 @@ class _AturanPoinFormState extends ConsumerState<_AturanPoinForm> {
                 helperText: '1 poin bisa ditukar senilai berapa rupiah',
               ),
               keyboardType: TextInputType.number,
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) return 'Wajib diisi';
-                if (int.tryParse(value.trim()) == null) return 'Harus berupa angka';
-                return null;
-              },
+              inputFormatters: [RupiahInputFormatter()],
+              validator: (value) => parseRupiahInput(value ?? '') == null ? 'Wajib diisi' : null,
             ),
             const SizedBox(height: AppSpacing.lg),
             TextFormField(

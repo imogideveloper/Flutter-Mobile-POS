@@ -66,7 +66,7 @@ class _LabaRugiKonsolidasiPageState extends ConsumerState<LabaRugiKonsolidasiPag
     }
   }
 
-  String _rp(int nilai) => '${nilai < 0 ? '-' : ''}Rp ${formatRupiahDigits(nilai.abs())}';
+  String _rp(int nilai) => '${nilai < 0 ? '-' : ''}Rp${formatRupiahDigits(nilai.abs())}';
 
   @override
   Widget build(BuildContext context) {

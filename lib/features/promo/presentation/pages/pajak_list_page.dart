@@ -54,7 +54,7 @@ class PajakListPage extends ConsumerWidget {
     final semuaAsync = ref.watch(pajakSemuaProvider(tokoId));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Pajak & Service')),
+      appBar: AppBar(title: const Text('Pajak & service')),
       floatingActionButton: FloatingActionButton(
         onPressed: () => context.push('/pajak/tambah'),
         tooltip: 'Tambah pajak/service',

@@ -98,7 +98,7 @@ class KasirPage extends ConsumerWidget {
                     message: 'Buka shift dulu sebelum mulai transaksi',
                     action: FilledButton(
                       onPressed: () => context.push('/shift/buka'),
-                      child: const Text('Buka Shift'),
+                      child: const Text('Buka shift'),
                     ),
                   )
                 // Peran tanpa izin buka shift (mis. Barista) dulu melihat tombol yang ditolak saat diketuk (AT29).
@@ -621,31 +621,46 @@ class _ProdukGridTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.bodyEmphasis.copyWith(fontSize: 13),
                   ),
-                  Text(
-                    _formatRupiah.format(produk.hargaJual),
-                    style: AppTypography.moneyAmount.copyWith(color: habis ? AppColors.textTertiary : AppColors.primary),
-                  ),
-                  // Stok normal tetap tertulis kecil; menipis dan habis sudah tampil sebagai lencana di foto.
-                  if (stokLabel.isNotEmpty && lencana == null)
-                    Text(
-                      stokLabel,
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: stokColor),
-                    ),
-                  const Spacer(),
-                  // Pola umum POS: produk yang sudah dipilih menampilkan - jumlah + langsung di kartu.
-                  if (qtyDiKeranjang != null)
-                    Center(
-                      // Diperkecil otomatis bila kartu sempit (HP 360 dp: tombol jumlah dulu meluap 6,9 px).
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: QtyStepper(
-                          qty: qtyDiKeranjang!,
-                          onIncrement: onTap,
-                          onDecrement: onKurang,
-                          onQtyTap: onIsiJumlah,
+                  // Harga dan stok di kiri; produk yang sudah dipilih menampilkan tombol jumlah kecil di pojok
+                  // kanan bawah baris yang sama (rancangan ulang 2026-12-03), tanpa baris tambahan.
+                  Expanded(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  _formatRupiah.format(produk.hargaJual),
+                                  style: AppTypography.moneyAmount
+                                      .copyWith(color: habis ? AppColors.textTertiary : AppColors.primary),
+                                ),
+                              ),
+                              // Stok normal tetap tertulis kecil; menipis dan habis sudah tampil sebagai lencana di foto.
+                              if (stokLabel.isNotEmpty && lencana == null)
+                                Text(
+                                  stokLabel,
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: stokColor),
+                                ),
+                            ],
+                          ),
                         ),
-                      ),
+                        if (qtyDiKeranjang != null)
+                          QtyStepper(
+                            kecil: true,
+                            qty: qtyDiKeranjang!,
+                            onIncrement: onTap,
+                            onDecrement: onKurang,
+                            onQtyTap: onIsiJumlah,
+                          ),
+                      ],
                     ),
+                  ),
                 ],
               ),
             ],
@@ -780,8 +795,7 @@ double tinggiKartuProdukKasir({required double lebarGrid, double skalaTeks = 1})
   final kolom = kolomGridKasir(lebarGrid);
   final lebarKartu = (lebarGrid - 2 * AppSpacing.xl - (kolom - 1) * AppSpacing.sm) / kolom;
   final lebarFoto = lebarKartu - 2 * AppSpacing.sm;
-  // Teks: nama 2 baris, harga, stok. Tombol jumlah muncul setelah produk dipilih.
+  // Teks: nama 2 baris, harga, stok. Tombol jumlah kecil (28) duduk di baris harga/stok, tanpa ruang tambahan.
   const teks = 36.0 + 22 + 16;
-  const tombolJumlah = 40.0;
-  return 2 * AppSpacing.sm + lebarFoto + AppSpacing.xs + teks * skalaTeks + tombolJumlah + AppSpacing.xs;
+  return 2 * AppSpacing.sm + lebarFoto + AppSpacing.xs + teks * skalaTeks + AppSpacing.xs;
 }

@@ -82,8 +82,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Mesin kopi'), findsOneWidget);
-    expect(find.text('Rp 21.000.000'), findsWidgets);
-    expect(find.text('Berjalan 3 bulan - akumulasi Rp 3.000.000'), findsOneWidget);
+    expect(find.text('Rp21.000.000'), findsWidgets);
+    expect(find.text('Berjalan 3 bulan - akumulasi Rp3.000.000'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('aset.tambah')));
     await tester.pumpAndSettle();

@@ -202,7 +202,7 @@ class _LaporanKeuanganPageState extends ConsumerState<LaporanKeuanganPage> {
       const SizedBox(height: AppSpacing.lg),
       _Laporan(
         kunci: 'laporanKeuangan.labaRugi',
-        judul: 'Laporan Laba Rugi',
+        judul: 'Laporan laba rugi',
         keterangan: 'Untung atau rugi selama $namaBulan: penjualan dikurangi modal bahan dan biaya.',
         isi: [
           const _Subjudul('Pendapatan'),
@@ -239,7 +239,7 @@ class _LaporanKeuanganPageState extends ConsumerState<LaporanKeuanganPage> {
       ),
       _Laporan(
         kunci: 'laporanKeuangan.arusKas',
-        judul: 'Laporan Arus Kas',
+        judul: 'Laporan arus kas',
         keterangan: 'Uang yang benar-benar masuk dan keluar selama $namaBulan (termasuk kasbon yang baru dilunasi).',
         isi: [
           const _Subjudul('Uang masuk'),

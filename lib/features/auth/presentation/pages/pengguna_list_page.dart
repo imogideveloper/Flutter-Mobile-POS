@@ -100,7 +100,7 @@ class _PenggunaListPageState extends ConsumerState<PenggunaListPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Karyawan dan Hak Akses')),
+      appBar: AppBar(title: const Text('Karyawan dan hak akses')),
       floatingActionButton: FloatingActionButton(
         onPressed: _tambahPengguna,
         tooltip: 'Tambah pengguna',

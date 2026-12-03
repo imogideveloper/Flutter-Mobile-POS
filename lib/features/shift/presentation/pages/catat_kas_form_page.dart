@@ -64,7 +64,7 @@ class _CatatKasFormPageState extends ConsumerState<CatatKasFormPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Catat Kas Masuk/Keluar')),
+      appBar: AppBar(title: const Text('Catat kas masuk/keluar')),
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -74,12 +74,17 @@ class _CatatKasFormPageState extends ConsumerState<CatatKasFormPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SegmentedButton<KasShiftJenis>(
-                  segments: KasShiftJenis.values
-                      .map((j) => ButtonSegment(value: j, label: Text(_labelJenisKas[j]!)))
-                      .toList(),
-                  selected: {_jenis},
-                  onSelectionChanged: (value) => setState(() => _jenis = value.first),
+                // Dua pilihan selebar kolom, bukan menggumpal di kiri.
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<KasShiftJenis>(
+                    showSelectedIcon: false,
+                    segments: KasShiftJenis.values
+                        .map((j) => ButtonSegment(value: j, label: Text(_labelJenisKas[j]!)))
+                        .toList(),
+                    selected: {_jenis},
+                    onSelectionChanged: (value) => setState(() => _jenis = value.first),
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 TextFormField(

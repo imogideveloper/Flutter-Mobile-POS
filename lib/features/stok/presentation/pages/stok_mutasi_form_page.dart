@@ -87,7 +87,7 @@ class _StokMutasiFormPageState extends ConsumerState<StokMutasiFormPage> {
     final produkAktif = ref.watch(produkAktifProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Catat Mutasi Stok')),
+      appBar: AppBar(title: const Text('Catat mutasi stok')),
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(

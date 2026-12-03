@@ -109,7 +109,7 @@ class _LabaRugiPageState extends ConsumerState<LabaRugiPage> {
       children: [
         PitaHeader(
           label: d.rugi ? 'Rugi bersih' : 'Laba bersih',
-          nilai: '${d.rugi ? '-' : ''}Rp ${formatRupiahDigits(d.labaBersih.abs())}',
+          nilai: '${d.rugi ? '-' : ''}Rp${formatRupiahDigits(d.labaBersih.abs())}',
           nilaiKey: const Key('labaRugi.labaBersih'),
           keterangan: '${d.jumlahTransaksi} transaksi',
           lencana: d.rugi ? const LencanaPita('RUGI', emas: false) : null,
@@ -140,7 +140,7 @@ class _LabaRugiPageState extends ConsumerState<LabaRugiPage> {
         ),
         const SizedBox(height: AppSpacing.md),
         Text(
-          'Pajak Rp ${formatRupiahDigits(d.pajakDipungut)} dan service charge Rp ${formatRupiahDigits(d.serviceCharge)} '
+          'Pajak Rp${formatRupiahDigits(d.pajakDipungut)} dan service charge Rp${formatRupiahDigits(d.serviceCharge)} '
           'tidak dihitung sebagai pendapatan. Belanja bahan sudah ada di HPP.',
           key: const Key('labaRugi.catatan'),
           style: AppTypography.secondary,
@@ -153,7 +153,7 @@ class _LabaRugiPageState extends ConsumerState<LabaRugiPage> {
 
   Widget _baris(String label, int nilai, {bool tebal = false, String? kunci}) {
     final gaya = tebal ? AppTypography.bodyEmphasis : null;
-    final teks = '${nilai < 0 ? '-' : ''}Rp ${formatRupiahDigits(nilai.abs())}';
+    final teks = '${nilai < 0 ? '-' : ''}Rp${formatRupiahDigits(nilai.abs())}';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(

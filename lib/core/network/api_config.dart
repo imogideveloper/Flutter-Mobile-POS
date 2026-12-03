@@ -11,6 +11,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 ///   manual pakai HP fisik, bukan emulator.
 /// - Port host 8001 (bukan 8000) krn 8000 dipakai Frappe/ERPNext di mesin
 ///   dev; lihat mapping `8001:8000` di backend/docker-compose.yml.
-const _kBaseUrlDefault = 'http://localhost:8001';
+///
+/// Bisa diganti saat build tanpa mengubah kode, mis. untuk domain ngrok:
+/// `flutter build apk --dart-define=API_URL=https://nama-anda.ngrok-free.app`
+const _kBaseUrlDefault = String.fromEnvironment('API_URL', defaultValue: 'http://localhost:8001');
+
+/// Domain ngrok gratis menampilkan halaman peringatan kecuali header ini ada.
+bool get urlMemakaiNgrok => _kBaseUrlDefault.contains('ngrok');
 
 final baseUrlProvider = Provider<String>((ref) => _kBaseUrlDefault);

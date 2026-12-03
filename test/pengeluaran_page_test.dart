@@ -129,7 +129,7 @@ void main() {
 
   testWidgets('menampilkan total, rincian kategori, dan daftar', (tester) async {
     await _buka(tester, _FakeApi());
-    expect(find.text('Rp 175.000'), findsOneWidget);
+    expect(find.text('Rp175.000'), findsOneWidget);
     expect(find.text('Belanja bahan (HPP)'), findsWidgets);
     expect(find.text('Gas LPG'), findsWidgets);
     expect(find.byKey(const Key('pengeluaran.item.p1')), findsOneWidget);
@@ -163,7 +163,7 @@ void main() {
     expect(api.diubah.single['id'], 'p1');
     expect(api.diubah.single['jumlah'], 175000);
     expect(api.diubah.single['catatan'], 'Biji kopi');
-    expect(find.text('Rp 200.000'), findsOneWidget);
+    expect(find.text('Rp200.000'), findsOneWidget);
     await _tutup(tester);
   });
 
@@ -184,7 +184,7 @@ void main() {
     expect(b['kategori'], 'belanja_bahan');
     expect(b['outlet_id'], 'outlet-1');
     expect((b['id'] as String).length, 36);
-    expect(find.text('Rp 215.000'), findsOneWidget);
+    expect(find.text('Rp215.000'), findsOneWidget);
     await _tutup(tester);
   });
 

@@ -298,9 +298,9 @@ class KeranjangPage extends ConsumerWidget {
                           color: AppColors.primaryDark,
                         ),
                       for (final r in hasil.rincianService)
-                        _RincianRow(label: '${r.nama} ${r.persen}%', value: r.jumlah),
+                        _RincianRow(label: '${r.nama} ${_persen(r.persen)}%', value: r.jumlah),
                       for (final r in hasil.rincianPajak)
-                        if (!r.termasukHarga) _RincianRow(label: '${r.nama} ${r.persen}%', value: r.jumlah),
+                        if (!r.termasukHarga) _RincianRow(label: '${r.nama} ${_persen(r.persen)}%', value: r.jumlah),
                       if (hasil.pembulatan != 0)
                         _RincianRow(label: 'Pembulatan', value: hasil.pembulatan),
                       if (diskonPoin > 0)
@@ -345,7 +345,7 @@ class KeranjangPage extends ConsumerWidget {
                           key: const Key('keranjangForm.terimaOrder'),
                           onPressed: () => _terimaOrder(context, ref),
                           style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
-                          child: const Text('Terima Order (bayar nanti)'),
+                          child: const Text('Terima order (bayar nanti)'),
                         ),
                       ),
                     ),
@@ -870,3 +870,6 @@ class _TipeOrderPickerSheet extends StatelessWidget {
     );
   }
 }
+
+/// Persen tanpa ".0" bila bulat (5.0 menjadi 5, 11.5 tetap 11.5).
+String _persen(num nilai) => nilai == nilai.roundToDouble() ? nilai.toStringAsFixed(0) : nilai.toString();

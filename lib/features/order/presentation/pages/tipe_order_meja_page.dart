@@ -43,7 +43,7 @@ class TipeOrderMejaPage extends ConsumerWidget {
     final mejaAktif = ref.watch(mejaAktifProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Tipe Pesanan & Meja')),
+      appBar: AppBar(title: const Text('Tipe pesanan & meja')),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.xl),
         children: [
@@ -53,7 +53,7 @@ class TipeOrderMejaPage extends ConsumerWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const SectionHeader(label: 'Tipe Pesanan'),
+                const SectionHeader(label: 'Tipe pesanan'),
                 IconButton(
                   key: const Key('tipeOrderMeja.tambahTipeOrder'),
                   icon: const Icon(Icons.add_circle_outline),
@@ -330,7 +330,7 @@ class _TipeOrderDialogState extends ConsumerState<_TipeOrderDialog> {
   Widget build(BuildContext context) {
     final online = isOnlineSaat(ref);
     return AlertDialog(
-      title: Text(_modeEdit ? 'Ubah Tipe Pesanan' : 'Tambah Tipe Pesanan'),
+      title: Text(_modeEdit ? 'Ubah tipe pesanan' : 'Tambah tipe pesanan'),
       content: Form(
         key: _formKey,
         child: Column(
@@ -538,7 +538,7 @@ class _MejaDialogState extends ConsumerState<_MejaDialog> {
   Widget build(BuildContext context) {
     final online = isOnlineSaat(ref);
     return AlertDialog(
-      title: Text(_modeEdit ? 'Ubah Meja' : 'Tambah Meja'),
+      title: Text(_modeEdit ? 'Ubah meja' : 'Tambah meja'),
       content: Form(
         key: _formKey,
         child: Column(

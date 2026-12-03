@@ -12,6 +12,7 @@ class QtyStepper extends StatelessWidget {
     required this.onIncrement,
     required this.onDecrement,
     this.onQtyTap,
+    this.kecil = false,
   });
 
   final num qty;
@@ -21,8 +22,12 @@ class QtyStepper extends StatelessWidget {
   /// Bila diisi, angka jumlah bisa diketuk untuk mengisi jumlah manual.
   final VoidCallback? onQtyTap;
 
+  /// Versi kecil (tombol 28) untuk pojok kartu produk Kasir; bawaan 36 untuk Keranjang.
+  final bool kecil;
+
   @override
   Widget build(BuildContext context) {
+    final ukuran = kecil ? 28.0 : 36.0;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -33,20 +38,21 @@ class QtyStepper extends StatelessWidget {
           border: AppColors.borderStrong,
           onTap: onDecrement,
           semanticLabel: 'Kurangi',
+          ukuran: ukuran,
         ),
         InkWell(
           key: const Key('qty.angka'),
           onTap: onQtyTap,
           borderRadius: BorderRadius.circular(8),
           child: Container(
-            constraints: const BoxConstraints(minWidth: 32),
-            height: 36,
+            constraints: BoxConstraints(minWidth: kecil ? 22 : 32),
+            height: ukuran,
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 2),
             child: Text(
               qty % 1 == 0 ? qty.toStringAsFixed(0) : qty.toString(),
               textAlign: TextAlign.center,
-              style: AppTypography.moneyAmount.copyWith(fontSize: 15),
+              style: AppTypography.moneyAmount.copyWith(fontSize: kecil ? 14 : 15),
             ),
           ),
         ),
@@ -57,6 +63,7 @@ class QtyStepper extends StatelessWidget {
           border: null,
           onTap: onIncrement,
           semanticLabel: 'Tambah',
+          ukuran: ukuran,
         ),
       ],
     );
@@ -71,6 +78,7 @@ class _StepperButton extends StatelessWidget {
     required this.border,
     required this.onTap,
     required this.semanticLabel,
+    required this.ukuran,
   });
 
   final IconData icon;
@@ -79,6 +87,7 @@ class _StepperButton extends StatelessWidget {
   final Color? border;
   final VoidCallback? onTap;
   final String semanticLabel;
+  final double ukuran;
 
   @override
   Widget build(BuildContext context) {
@@ -92,9 +101,9 @@ class _StepperButton extends StatelessWidget {
         onTap: onTap,
         customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         child: SizedBox(
-          width: 36,
-          height: 36,
-          child: Icon(icon, size: 16, color: foreground, semanticLabel: semanticLabel),
+          width: ukuran,
+          height: ukuran,
+          child: Icon(icon, size: ukuran < 36 ? 14 : 16, color: foreground, semanticLabel: semanticLabel),
         ),
       ),
     );

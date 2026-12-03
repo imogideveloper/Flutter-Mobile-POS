@@ -110,9 +110,9 @@ void main() {
   testWidgets('tab PPN/PB1 menampilkan total pajak, service, dan rincian', (tester) async {
     final api = _Api();
     await _buka(tester, api);
-    expect(find.text('Rp 4.500'), findsWidgets);
-    expect(find.textContaining('Service charge Rp 1.500'), findsOneWidget);
-    expect(find.text('Rp 1.500'), findsWidgets);
+    expect(find.text('Rp4.500'), findsWidgets);
+    expect(find.textContaining('Service charge Rp1.500'), findsOneWidget);
+    expect(find.text('Rp1.500'), findsWidgets);
     expect(find.text('PB1 10%'), findsOneWidget);
     expect(find.textContaining('service'), findsWidgets);
     expect(api.panggilanPph, 0, reason: 'PPh baru dimuat saat tabnya dibuka');
@@ -126,8 +126,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.panggilanPph, 1);
     expect(find.byKey(const Key('rekapPajak.pph')), findsOneWidget);
-    expect(find.text('Rp 225'), findsOneWidget);
-    expect(find.text('Peredaran bruto: Rp 45.000'), findsOneWidget);
+    expect(find.text('Rp225'), findsOneWidget);
+    expect(find.text('Peredaran bruto: Rp45.000'), findsOneWidget);
     expect(find.byKey(const Key('rekapPajak.bulan.2026-10')), findsOneWidget);
     expect(find.byKey(const Key('rekapPajak.catatan')), findsOneWidget);
     await _tutup(tester);

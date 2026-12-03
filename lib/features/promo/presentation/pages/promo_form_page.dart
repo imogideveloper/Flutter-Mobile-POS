@@ -226,7 +226,7 @@ class _PromoFormPageState extends ConsumerState<PromoFormPage> {
     final online = isOnlineSaat(ref);
     return Scaffold(
       appBar: AppBar(
-        title: Text(_modeEdit ? 'Ubah Promo' : 'Tambah Promo'),
+        title: Text(_modeEdit ? 'Ubah promo' : 'Tambah promo'),
         actions: [
           if (_modeEdit)
             IconButton(

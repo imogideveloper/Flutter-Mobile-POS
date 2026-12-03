@@ -27,7 +27,7 @@ void main() {
 
     expect(find.text('Tidak ada shift terbuka di outlet ini'), findsOneWidget);
 
-    await tester.tap(find.text('Buka Shift'));
+    await tester.tap(find.text('Buka shift'));
     await tester.pumpAndSettle();
 
     await tester.enterText(
@@ -40,7 +40,7 @@ void main() {
     expect((tester.widget(find.byKey(const Key('shiftPage.kasSeharusnya'))) as Text).data, 'Rp100.000');
     expect(find.text('Rp100.000'), findsNWidgets(2));
 
-    await tester.tap(find.text('Catat Kas Masuk/Keluar'));
+    await tester.tap(find.text('Catat kas masuk/keluar'));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.widgetWithText(TextFormField, 'Jumlah (Rp)'), '20000');
@@ -57,7 +57,7 @@ void main() {
     expect(find.textContaining('Beli plastik'), findsOneWidget);
     expect(find.text('-Rp20.000'), findsOneWidget);
 
-    await tester.tap(find.text('Tutup Shift'));
+    await tester.tap(find.text('Tutup shift'));
     await tester.pumpAndSettle();
 
     // Kas seharusnya dihitung otomatis (AT4): modal 100.000 - kas keluar 20.000.

@@ -125,7 +125,7 @@ void main() {
 
     await tester.pumpWidget(ProviderScope(overrides: overridesSudahLogin(db), child: const AppsPosApp()));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Buka Shift'));
+    await tester.tap(find.text('Buka shift'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('bukaShiftForm.modalAwal')), '0');
     await tester.tap(find.text('Mulai shift'));

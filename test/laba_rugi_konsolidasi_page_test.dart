@@ -119,13 +119,13 @@ void main() {
     await _buka(tester, api);
 
     expect(find.byKey(const Key('konsolidasi.totalLaba')), findsOneWidget);
-    expect(find.text('Rp 48.000'), findsWidgets, reason: 'laba bersih total');
+    expect(find.text('Rp48.000'), findsWidgets, reason: 'laba bersih total');
     expect(find.byKey(const Key('konsolidasi.outlet.oA')), findsOneWidget);
     expect(find.byKey(const Key('konsolidasi.outlet.oB')), findsOneWidget);
     expect(find.text('Outlet Pusat'), findsOneWidget);
     expect(find.text('2 outlet · 2 transaksi'), findsOneWidget);
     expect(find.byKey(const Key('konsolidasi.biayaTanpaOutlet')), findsOneWidget);
-    expect(find.text('-Rp 7.000'), findsOneWidget);
+    expect(find.text('-Rp7.000'), findsOneWidget);
     expect(api.query.single['dari'], contains('-01T00:00:00'), reason: 'rentang default bulan ini');
 
     await tester.pumpWidget(const SizedBox());

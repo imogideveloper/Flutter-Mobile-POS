@@ -239,7 +239,7 @@ class _PenggunaFormPageState extends ConsumerState<PenggunaFormPage> {
     final online = isOnlineSaat(ref);
     return Scaffold(
       appBar: AppBar(
-        title: Text(_modeEdit ? 'Ubah Pengguna' : 'Tambah Pengguna'),
+        title: Text(_modeEdit ? 'Ubah karyawan' : 'Tambah karyawan'),
         actions: [
           if (_modeEdit)
             IconButton(

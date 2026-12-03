@@ -46,7 +46,7 @@ void main() {
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
 
-    expect(find.text('Catat Mutasi Stok'), findsOneWidget);
+    expect(find.text('Catat mutasi stok'), findsOneWidget);
 
     await tester.tap(find.byType(DropdownButtonFormField<Produk>));
     await tester.pumpAndSettle();
@@ -58,7 +58,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Catat Mutasi Stok'), findsNothing);
+    expect(find.text('Catat mutasi stok'), findsNothing);
     expect(find.text('Stok'), findsOneWidget);
     // Muncul 2x: baris "Semua stok" dan baris "Mutasi terakhir".
     expect(find.text('Kopi Hitam'), findsWidgets);

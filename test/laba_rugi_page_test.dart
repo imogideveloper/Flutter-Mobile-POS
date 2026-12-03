@@ -111,10 +111,10 @@ void main() {
     final api = _Api();
     await _buka(tester, api);
     expect(find.byKey(const Key('labaRugi.labaBersih')), findsOneWidget);
-    expect(find.text('Rp 10.000'), findsWidgets);
+    expect(find.text('Rp10.000'), findsWidgets);
     expect(find.byKey(const Key('labaRugi.hpp')), findsOneWidget);
-    expect(find.text('-Rp 12.000'), findsOneWidget);
-    expect(find.text('Rp 18.000'), findsOneWidget);
+    expect(find.text('-Rp12.000'), findsOneWidget);
+    expect(find.text('Rp18.000'), findsOneWidget);
     expect(find.byKey(const Key('labaRugi.biaya.gas_lpg')), findsOneWidget);
     expect(find.byKey(const Key('labaRugi.catatan')), findsOneWidget);
     // rentang default: bulan ini; sampai = awal hari berikutnya (eksklusif)
@@ -125,7 +125,7 @@ void main() {
   testWidgets('rugi ditandai dan memakai label Rugi bersih', (tester) async {
     await _buka(tester, _Api(labaBersih: '-2500.00'));
     expect(find.text('Rugi bersih'), findsWidgets);
-    expect(find.text('-Rp 2.500'), findsWidgets);
+    expect(find.text('-Rp2.500'), findsWidgets);
     await _tutup(tester);
   });
 

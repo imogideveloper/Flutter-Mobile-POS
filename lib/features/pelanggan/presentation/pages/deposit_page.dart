@@ -145,7 +145,7 @@ class _DepositPageState extends ConsumerState<DepositPage> {
     }
   }
 
-  String _rp(int n) => 'Rp ${formatRupiahDigits(n)}';
+  String _rp(int n) => 'Rp${formatRupiahDigits(n)}';
 
   @override
   Widget build(BuildContext context) {

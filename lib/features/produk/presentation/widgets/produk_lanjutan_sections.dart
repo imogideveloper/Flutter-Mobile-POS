@@ -730,7 +730,7 @@ class _HargaGrosirDialogState extends ConsumerState<_HargaGrosirDialog> {
   Widget build(BuildContext context) {
     final online = isOnlineSaat(ref);
     return AlertDialog(
-      title: Text(_modeEdit ? 'Ubah Harga Grosir' : 'Tambah Harga Grosir'),
+      title: Text(_modeEdit ? 'Ubah harga grosir' : 'Tambah harga grosir'),
       content: Form(
         key: _formKey,
         child: Column(
@@ -981,7 +981,7 @@ class _HargaOutletDialogState extends ConsumerState<_HargaOutletDialog> {
   Widget build(BuildContext context) {
     final online = isOnlineSaat(ref);
     return AlertDialog(
-      title: Text(_modeEdit ? 'Ubah Harga Outlet' : 'Tambah Harga Outlet'),
+      title: Text(_modeEdit ? 'Ubah harga outlet' : 'Tambah harga outlet'),
       content: Form(
         key: _formKey,
         child: Column(

@@ -713,7 +713,7 @@ class _ModalPembayaranState extends State<_ModalPembayaran> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Nomor Virtual Account', style: AppTypography.secondary),
+                              Text('Nomor virtual account', style: AppTypography.secondary),
                               Text(
                                 widget.hasil['nomor_va'] as String,
                                 key: const Key('paketLanggananForm.nomorVa'),

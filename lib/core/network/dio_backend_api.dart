@@ -26,6 +26,7 @@ class DioBackendApi implements BackendApi {
                baseUrl: baseUrl,
                connectTimeout: const Duration(seconds: 10),
                receiveTimeout: const Duration(seconds: 15),
+               headers: urlMemakaiNgrok ? {'ngrok-skip-browser-warning': 'true'} : null,
              ),
            ) {
     if (onFiturTerkunci != null) {

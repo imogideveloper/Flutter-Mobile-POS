@@ -216,7 +216,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    expect(find.text('Ubah Pajak/Service'), findsOneWidget);
+    expect(find.text('Ubah pajak atau service'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('pajakForm.nama')), 'PPN 12%');
     await tester.tap(find.byKey(const Key('pajakForm.simpan')));
     await tester.pumpAndSettle();

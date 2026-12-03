@@ -80,9 +80,9 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    expect(find.text('Laporan Laba Rugi'), findsOneWidget);
+    expect(find.text('Laporan laba rugi'), findsOneWidget);
     expect(find.text('Laporan Posisi Keuangan (Neraca)'), findsOneWidget);
-    expect(find.text('Laporan Arus Kas'), findsOneWidget);
+    expect(find.text('Laporan arus kas'), findsOneWidget);
     expect(find.text('Usaha untung'), findsOneWidget, reason: 'ringkasan dalam kalimat biasa');
     expect(find.text('Penjualan'), findsOneWidget, reason: 'nama akun bahasa sehari-hari, tanpa kode');
     expect(find.textContaining('4-1000'), findsNothing);

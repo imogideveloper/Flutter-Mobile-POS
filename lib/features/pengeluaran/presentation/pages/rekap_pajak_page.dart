@@ -121,7 +121,7 @@ class _RekapPajakPageState extends ConsumerState<RekapPajakPage> {
     return _tab == _Tab.pajak ? _tampilPajak(_rekap) : _tampilPph(_pph);
   }
 
-  String _rp(int n) => 'Rp ${formatRupiahDigits(n)}';
+  String _rp(int n) => 'Rp${formatRupiahDigits(n)}';
 
   Widget _tampilPajak(RekapPajak? r) {
     if (r == null) return const SizedBox.shrink();

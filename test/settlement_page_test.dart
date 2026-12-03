@@ -122,7 +122,7 @@ void main() {
 
     expect(find.text('Cocok'), findsOneWidget);
     expect(find.text('Belum dicatat'), findsOneWidget);
-    expect(find.text('Tercatat di POS: Rp 60.000'), findsOneWidget);
+    expect(find.text('Tercatat di POS: Rp60.000'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('settlement.hari.30')));
     await tester.pumpAndSettle();

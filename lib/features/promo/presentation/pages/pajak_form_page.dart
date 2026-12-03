@@ -158,7 +158,7 @@ class _PajakFormPageState extends ConsumerState<PajakFormPage> {
     final online = isOnlineSaat(ref);
     return Scaffold(
       appBar: AppBar(
-        title: Text(_modeEdit ? 'Ubah Pajak/Service' : 'Tambah Pajak/Service'),
+        title: Text(_modeEdit ? 'Ubah pajak atau service' : 'Tambah pajak atau service'),
         actions: [
           if (_modeEdit)
             IconButton(

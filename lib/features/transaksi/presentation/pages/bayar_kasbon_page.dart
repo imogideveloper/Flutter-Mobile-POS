@@ -113,7 +113,7 @@ class _BayarKasbonPageState extends ConsumerState<BayarKasbonPage> {
           .firstOrNull;
       if (dp > 0 && metodeTunai == null) {
         if (mounted) {
-          showAppToast(context, message: 'Metode Tunai belum diatur', variant: ToastVariant.warning);
+          showAppToast(context, message: 'Metode tunai belum diatur', variant: ToastVariant.warning);
         }
         return;
       }

@@ -254,7 +254,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pumpAndSettle();
 
-    expect(find.text('Ubah Promo'), findsOneWidget);
+    expect(find.text('Ubah promo'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('promoForm.nilai')), '15');
     await tester.tap(find.byKey(const Key('promoForm.simpan')));
     await tester.pumpAndSettle();
