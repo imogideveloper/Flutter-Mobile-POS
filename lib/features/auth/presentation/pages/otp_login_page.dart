@@ -428,18 +428,11 @@ class _OtpLoginPageState extends ConsumerState<OtpLoginPage> {
                                     : 'Daftar toko baru')),
                     style: AppTypography.headerTitle.copyWith(fontSize: 26),
                   ),
-                  if (!tahapOtp && _mode == _Mode.daftar) ...[
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      'Isi data usaha Anda, lalu verifikasi nomor HP.',
-                      style: AppTypography.secondary.copyWith(fontSize: 14),
-                    ),
-                  ],
                   const SizedBox(height: AppSpacing.xxl),
                   if (!tahapOtp && _mode == _Mode.daftar) ..._formDaftar(),
                   if (!tahapOtp) ...[
                     Text(
-                      _mode == _Mode.masuk && !widget.aturPinBaru
+                      kModePengembang && _mode == _Mode.masuk && !widget.aturPinBaru
                           ? 'Nomor HP atau email'
                           : 'Nomor HP',
                       style: AppTypography.bodyEmphasis.copyWith(fontSize: 13),
@@ -530,20 +523,6 @@ class _OtpLoginPageState extends ConsumerState<OtpLoginPage> {
                       label: 'Masuk dengan PIN karyawan',
                       fullWidth: true,
                       onPressed: widget.onMasukDenganPin,
-                    ),
-                  if (_mode == _Mode.masuk &&
-                      !_identitasAdmin &&
-                      !widget.aturPinBaru &&
-                      widget.onMasukDenganPin == null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: AppSpacing.xs),
-                      child: Text(
-                        'Pemilik masuk dengan kode OTP. '
-                        'Karyawan masuk dengan PIN.',
-                        key: const Key('otpLogin.petunjukKaryawan'),
-                        textAlign: TextAlign.center,
-                        style: AppTypography.secondary,
-                      ),
                     ),
                   const SizedBox(height: AppSpacing.lg),
                   if (!widget.aturPinBaru)

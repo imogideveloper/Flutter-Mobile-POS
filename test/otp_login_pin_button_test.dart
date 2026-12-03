@@ -33,14 +33,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('perangkat baru (belum dipasangkan): tidak ada tombol PIN mati, ada petunjuk untuk karyawan',
+  testWidgets('perangkat baru (belum dipasangkan): tidak ada tombol PIN mati',
       (tester) async {
     await bukaApp(tester, dipasangkan: false);
 
     expect(find.text('Siapa yang pegang kasir?'), findsNothing, reason: 'masih di layar OTP');
     expect(find.byKey(const Key('otpLogin.masukDenganPin')), findsNothing);
     expect(find.text('Masuk dengan PIN karyawan'), findsNothing);
-    expect(find.byKey(const Key('otpLogin.petunjukKaryawan')), findsOneWidget);
+    expect(find.byKey(const Key('otpLogin.petunjukKaryawan')), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 1));
