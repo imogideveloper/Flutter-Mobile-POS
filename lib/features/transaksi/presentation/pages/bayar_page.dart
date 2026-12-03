@@ -504,7 +504,7 @@ class _BayarPageState extends ConsumerState<BayarPage> {
                             ? '4 digit akhir kartu (wajib)'
                             : '4 digit akhir kartu (opsional)',
                         counterText: '',
-                        helperText: 'JANGAN masukkan nomor kartu lengkap',
+                        helperText: 'Jangan isi nomor kartu lengkap',
                       ),
                     ),
                     const SizedBox(height: AppSpacing.lg),

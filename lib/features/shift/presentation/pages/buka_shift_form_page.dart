@@ -95,16 +95,20 @@ class _BukaShiftFormPageState extends ConsumerState<BukaShiftFormPage> {
                       },
                     ),
                     const SizedBox(height: AppSpacing.sm),
-                    Wrap(
-                      spacing: AppSpacing.sm,
+                    // Tiga nominal cepat selebar sama dalam satu baris.
+                    Row(
                       children: [
-                        for (final nominal in _nominalCepat)
-                          OutlinedButton(
-                            onPressed: () => setState(
-                              () => _modalAwalController.text = formatRupiahDigits(nominal),
+                        for (var i = 0; i < _nominalCepat.length; i++) ...[
+                          if (i > 0) const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => setState(
+                                () => _modalAwalController.text = formatRupiahDigits(_nominalCepat[i]),
+                              ),
+                              child: Text('Rp${_nominalCepat[i] ~/ 1000}.000'),
                             ),
-                            child: Text('Rp${nominal ~/ 1000}.000'),
                           ),
+                        ],
                       ],
                     ),
                     const SizedBox(height: AppSpacing.sm),

@@ -229,7 +229,7 @@ class _KategoriFormPageState extends ConsumerState<KategoriFormPage> {
                     key: const Key('kategoriForm.masukTiketDapur'),
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Masuk tiket dapur'),
-                    subtitle: const Text('Matikan untuk kategori yang tidak perlu diteruskan ke dapur/bar'),
+                    subtitle: const Text('Matikan bila tidak perlu ke dapur atau bar'),
                     value: _masukTiketDapur,
                     onChanged: (v) => setState(() => _masukTiketDapur = v),
                   ),

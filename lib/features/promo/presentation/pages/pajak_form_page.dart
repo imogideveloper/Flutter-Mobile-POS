@@ -235,10 +235,7 @@ class _PajakFormPageState extends ConsumerState<PajakFormPage> {
                 TextFormField(
                   key: const Key('pajakForm.urutan'),
                   controller: _urutanController,
-                  decoration: const InputDecoration(
-                    labelText: 'Urutan',
-                    helperText: 'Service charge biasanya diisi urutan lebih kecil dari PPN',
-                  ),
+                  decoration: const InputDecoration(labelText: 'Urutan'),
                   keyboardType: TextInputType.number,
                 ),
                 const SizedBox(height: AppSpacing.lg),
@@ -249,7 +246,7 @@ class _PajakFormPageState extends ConsumerState<PajakFormPage> {
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Sudah termasuk di harga jual'),
                     subtitle: const Text(
-                      'Kalau aktif, nilainya hanya dilaporkan, tidak ditambahkan ke total',
+                      'Tidak ditambahkan ke total.',
                     ),
                     value: _termasukHarga,
                     onChanged: (value) => setState(() => _termasukHarga = value),

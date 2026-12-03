@@ -89,7 +89,7 @@ class PengaturanMetodeBayarPage extends ConsumerWidget {
                 decoration: InputDecoration(
                   labelText: metode.tipe == MetodeBayarTipe.kartu ? 'Mesin EDC (pisahkan koma)' : 'Label tujuan (pisahkan koma)',
                   helperText: metode.tipe == MetodeBayarTipe.kartu
-                      ? 'Mis. EDC BCA, EDC Mandiri. Kasir memilih mesin yang dipakai saat menerima pembayaran.'
+                      ? 'Misalnya EDC BCA atau EDC Mandiri.'
                       : 'Mis. GoPay, OVO, ShopeePay. Kasir memilih satu saat menerima pembayaran.',
                   helperMaxLines: 2,
                 ),

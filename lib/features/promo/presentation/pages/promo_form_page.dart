@@ -333,7 +333,7 @@ class _PromoFormPageState extends ConsumerState<PromoFormPage> {
                       key: const Key('promoForm.khususUlangTahun'),
                       contentPadding: EdgeInsets.zero,
                       title: const Text('Khusus ulang tahun pelanggan'),
-                      subtitle: const Text('Hanya bisa dipilih kasir untuk pelanggan yang berulang tahun hari ini'),
+                      subtitle: const Text('Hanya untuk pelanggan yang berulang tahun hari ini'),
                       value: _khususUlangTahun,
                       onChanged: (value) => setState(() => _khususUlangTahun = value),
                     ),

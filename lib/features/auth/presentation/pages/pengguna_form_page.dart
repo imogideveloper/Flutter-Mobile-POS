@@ -276,7 +276,7 @@ class _PenggunaFormPageState extends ConsumerState<PenggunaFormPage> {
                       DropdownButtonFormField<String>(
                         key: const Key('penggunaForm.role'),
                         initialValue: _roleId,
-                        decoration: const InputDecoration(labelText: 'Role'),
+                        decoration: const InputDecoration(labelText: 'Peran'),
                         items: _daftarRole
                             .map((r) => DropdownMenuItem(value: r['id'] as String, child: Text(r['nama'] as String)))
                             .toList(),

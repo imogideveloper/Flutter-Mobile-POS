@@ -489,7 +489,7 @@ class _PengaturanOutletStrukPageState extends ConsumerState<PengaturanOutletStru
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       decoration: const InputDecoration(
                         labelText: 'Batas margin produk (%)',
-                        helperText: 'Produk dengan margin di bawah angka ini ditandai. Bawaan 50 untuk makanan dan minuman.',
+                        helperText: 'Produk dengan margin di bawah angka ini ditandai.',
                         helperMaxLines: 2,
                       ),
                     ),
