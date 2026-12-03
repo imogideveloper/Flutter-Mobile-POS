@@ -27,7 +27,7 @@ class _ApiOtpBerhasil implements BackendApi {
   final List<String> dipanggil = [];
 
   @override
-  Future<OtpRequestResult> otpRequest({required String noHp}) async => const OtpRequestResult(expiresIn: 300);
+  Future<OtpRequestResult> otpRequest({required String noHp, String? mode}) async => const OtpRequestResult(expiresIn: 300);
 
   @override
   Future<AuthResult> otpVerify({

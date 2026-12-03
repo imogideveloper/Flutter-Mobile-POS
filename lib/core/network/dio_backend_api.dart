@@ -154,9 +154,9 @@ class DioBackendApi implements BackendApi {
   }
 
   @override
-  Future<OtpRequestResult> otpRequest({required String noHp}) async {
+  Future<OtpRequestResult> otpRequest({required String noHp, String? mode}) async {
     try {
-      final resp = await _dio.post('/auth/otp/request', data: {'no_hp': noHp});
+      final resp = await _dio.post('/auth/otp/request', data: {'no_hp': noHp, if (mode != null) 'mode': mode});
       return OtpRequestResult(expiresIn: resp.data['expires_in'] as int);
     } on DioException catch (e) {
       _lempar(e);

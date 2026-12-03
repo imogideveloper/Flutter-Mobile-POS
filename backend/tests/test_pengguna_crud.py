@@ -200,3 +200,28 @@ async def test_tidak_bisa_hapus_owner_terakhir(client: AsyncClient, db_session: 
         f"/pengguna/{toko_a.pengguna.id}", headers={"Authorization": f"Bearer {token_hr}"}
     )
     assert resp.status_code == 400
+
+
+async def test_tambah_dan_ubah_karyawan_nomor_kembar_ditolak(
+    client: AsyncClient, db_session: AsyncSession, toko_a
+) -> None:
+    kasir, _ = await _buat_kasir(db_session, toko_a.toko.id)
+    kasir.no_hp = "081355551111"  # data lama, bentuk belum baku
+    await db_session.commit()
+
+    tambah = await client.post(
+        "/pengguna",
+        headers=toko_a.headers,
+        json={"role_id": str(kasir.role_id), "nama": "Karyawan Baru", "no_hp": "+62 813-5555-1111"},
+    )
+    assert tambah.status_code == 409
+    assert tambah.json()["detail"] == "Nomor HP ini sudah dipakai"
+
+    lain, _ = await _buat_kasir(db_session, toko_a.toko.id)
+    ubah = await client.patch(f"/pengguna/{lain.id}", headers=toko_a.headers, json={"no_hp": "6281355551111"})
+    assert ubah.status_code == 409
+
+    # Nomor sendiri tidak dianggap kembar, dan tersimpan dalam bentuk baku.
+    sendiri = await client.patch(f"/pengguna/{kasir.id}", headers=toko_a.headers, json={"no_hp": "081355551111"})
+    assert sendiri.status_code == 200
+    assert sendiri.json()["no_hp"] == "6281355551111"

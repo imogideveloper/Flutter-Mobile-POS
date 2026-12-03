@@ -418,9 +418,15 @@ class _BayarPageState extends ConsumerState<BayarPage> {
                               onPressed: () => setState(
                                 () => _uangDiterimaController.text = formatRupiahDigits(nominal),
                               ),
-                              child: Text(
-                                nominal == total ? 'Uang pas' : formatRupiahDigits(nominal),
-                                style: const TextStyle(fontSize: 14),
+                              style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4)),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  nominal == total ? 'Uang pas' : formatRupiahDigits(nominal),
+                                  style: const TextStyle(fontSize: 14),
+                                  maxLines: 1,
+                                  softWrap: false,
+                                ),
                               ),
                             ),
                           ),

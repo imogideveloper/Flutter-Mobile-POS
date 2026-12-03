@@ -24,7 +24,7 @@ class _AdminUji extends AdminSesiNotifier {
 
 class _ApiOtpUji implements BackendApi {
   @override
-  Future<OtpRequestResult> otpRequest({required String noHp}) async => const OtpRequestResult(expiresIn: 300);
+  Future<OtpRequestResult> otpRequest({required String noHp, String? mode}) async => const OtpRequestResult(expiresIn: 300);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

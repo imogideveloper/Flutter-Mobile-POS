@@ -208,7 +208,10 @@ class _OtpLoginPageState extends ConsumerState<OtpLoginPage> {
 
     setState(() => _memproses = true);
     try {
-      await ref.read(backendApiProvider).otpRequest(noHp: nomor);
+      await ref.read(backendApiProvider).otpRequest(
+        noHp: nomor,
+        mode: _mode == _Mode.daftar ? 'daftar' : 'masuk',
+      );
       if (!mounted) return;
       setState(() {
         _kodeTerkirimKe = nomor;

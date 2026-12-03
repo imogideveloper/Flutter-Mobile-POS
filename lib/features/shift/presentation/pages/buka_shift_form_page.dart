@@ -105,7 +105,12 @@ class _BukaShiftFormPageState extends ConsumerState<BukaShiftFormPage> {
                               onPressed: () => setState(
                                 () => _modalAwalController.text = formatRupiahDigits(_nominalCepat[i]),
                               ),
-                              child: Text('Rp${_nominalCepat[i] ~/ 1000}.000'),
+                              style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4)),
+                              // Satu baris, mengecil bila sempit; tidak patah ke baris bawah.
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text('Rp${_nominalCepat[i] ~/ 1000}.000', maxLines: 1, softWrap: false),
+                              ),
                             ),
                           ),
                         ],

@@ -3,7 +3,7 @@
 /// alur pairing OTP bisa ditest dengan FakeBackendApi tanpa jaringan
 /// sungguhan (tidak ada device/emulator+server hidup di sandbox ini).
 abstract class BackendApi {
-  Future<OtpRequestResult> otpRequest({required String noHp});
+  Future<OtpRequestResult> otpRequest({required String noHp, String? mode});
 
   Future<AuthResult> otpVerify({
     required String noHp,

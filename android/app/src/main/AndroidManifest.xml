@@ -2,6 +2,7 @@
     <!-- Printer struk Bluetooth (tahap 4 bagian D.1) - BLUETOOTH/BLUETOOTH_ADMIN
          utk Android <= 11 (maxSdkVersion 30), BLUETOOTH_SCAN/BLUETOOTH_CONNECT
          utk Android 12+ (API 31+) sesuai model izin runtime baru. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN"/>

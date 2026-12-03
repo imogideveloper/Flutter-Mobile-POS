@@ -1,12 +1,30 @@
 import uuid
+from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
 from app.core.jenis_usaha import JENIS_USAHA_FNB, normalisasi_jenis_usaha
+from app.core.no_hp import normalisasi_no_hp
+
+
+def _no_hp_baku(nilai: str) -> str:
+    baku = normalisasi_no_hp(nilai)
+    if len(baku) < 10 or len(baku) > 16:
+        raise ValueError("Nomor HP tidak valid")
+    return baku
 
 
 class OtpRequestIn(BaseModel):
     no_hp: str = Field(min_length=8, max_length=20)
+    # "daftar" / "masuk": server menolak lebih dulu (sebelum kode dikirim) kalau
+    # nomornya sudah terdaftar saat daftar, atau belum terdaftar saat masuk.
+    # Kosong = tidak diperiksa (klien lama).
+    mode: Literal["daftar", "masuk"] | None = None
+
+    @field_validator("no_hp")
+    @classmethod
+    def _baku(cls, nilai: str) -> str:
+        return _no_hp_baku(nilai)
 
 
 class OtpRequestOut(BaseModel):
@@ -28,6 +46,11 @@ class OtpVerifyIn(BaseModel):
     # = PIN awal akun Owner, toko yang sudah ada = "lupa PIN kasir" (reset
     # PIN device lewat OTP, lihat app/routers/auth.py::verifikasi_otp).
     pin: str | None = Field(default=None, min_length=4, max_length=6)
+
+    @field_validator("no_hp")
+    @classmethod
+    def _baku(cls, nilai: str) -> str:
+        return _no_hp_baku(nilai)
 
     @field_validator("jenis_usaha")
     @classmethod

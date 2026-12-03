@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_db
 from app.core.jenis_usaha import normalisasi_jenis_usaha
+from app.core.no_hp import varian_no_hp
 from app.core.otp_store import OtpStore, get_otp_store
 from app.core.deps import get_current_claims, require_outlet_access
 from app.core.security import (
@@ -49,11 +50,40 @@ from app.services.otp_service import buat_kode_otp, get_otp_provider
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
+_BATAS_MINTA_OTP = 5  # permintaan kode per nomor
+_BATAS_KODE_SALAH = 5  # percobaan kode salah per nomor
+_JENDELA_DETIK = 600
+
+
+async def cari_pengguna_by_hp(db: AsyncSession, no_hp: str) -> Pengguna | None:
+    """Cari pengguna aktif dengan nomor ini, apa pun bentuk tersimpannya
+    (0812..., 812..., 62812..., +62812...) - data lama belum seragam."""
+    return (
+        await db.execute(
+            select(Pengguna).where(Pengguna.no_hp.in_(varian_no_hp(no_hp)), Pengguna.deleted_at.is_(None))
+        )
+    ).scalars().first()
+
+
 @router.post("/otp/request", response_model=OtpRequestOut, status_code=status.HTTP_202_ACCEPTED)
-async def minta_otp(body: OtpRequestIn, store: OtpStore = Depends(get_otp_store)) -> OtpRequestOut:
+async def minta_otp(
+    body: OtpRequestIn,
+    store: OtpStore = Depends(get_otp_store),
+    db: AsyncSession = Depends(get_db),
+) -> OtpRequestOut:
     from app.core.config import get_settings
 
     settings = get_settings()
+    if body.mode is not None:
+        sudah_ada = await cari_pengguna_by_hp(db, body.no_hp) is not None
+        if body.mode == "daftar" and sudah_ada:
+            raise HTTPException(status.HTTP_409_CONFLICT, "Nomor ini sudah terdaftar. Silakan masuk.")
+        if body.mode == "masuk" and not sudah_ada:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Nomor ini belum terdaftar. Silakan daftar dulu.")
+    if await store.hitung(f"minta:{body.no_hp}", _JENDELA_DETIK) > _BATAS_MINTA_OTP:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS, "Terlalu sering meminta kode. Coba lagi beberapa menit lagi."
+        )
     kode = buat_kode_otp()
     await store.simpan(body.no_hp, kode, settings.otp_expire_seconds)
     await get_otp_provider().kirim(body.no_hp, kode)
@@ -68,12 +98,15 @@ async def verifikasi_otp(
 ) -> AuthOut:
     kode_tersimpan = await store.ambil(body.no_hp)
     if kode_tersimpan is None or kode_tersimpan != body.kode:
+        if kode_tersimpan is not None and await store.hitung(f"salah:{body.no_hp}", _JENDELA_DETIK) >= _BATAS_KODE_SALAH:
+            await store.hapus(body.no_hp)  # terlalu banyak tebakan: kode hangus, minta kode baru
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Kode OTP salah atau sudah kedaluwarsa")
     await store.hapus(body.no_hp)
 
-    pengguna = (
-        await db.execute(select(Pengguna).where(Pengguna.no_hp == body.no_hp, Pengguna.deleted_at.is_(None)))
-    ).scalar_one_or_none()
+    pengguna = await cari_pengguna_by_hp(db, body.no_hp)
+    if pengguna is not None and body.nama_toko:
+        # Layar Daftar mengirim nama usaha; nomor yang sudah terdaftar tidak boleh membuat usaha lagi.
+        raise HTTPException(status.HTTP_409_CONFLICT, "Nomor ini sudah terdaftar. Silakan masuk.")
 
     if pengguna is None:
         toko, outlet, pengguna = await _daftarkan_toko_baru(db, body)

@@ -5,8 +5,16 @@ tests/conftest.py) supaya test tidak butuh Redis sungguhan."""
 import time
 from abc import ABC, abstractmethod
 
+from app.core.no_hp import normalisasi_no_hp
+
 
 class OtpStore(ABC):
+    @abstractmethod
+    async def hitung(self, kunci: str, jendela_detik: int) -> int:
+        """Tambah satu ke penghitung `kunci` (kedaluwarsa setelah `jendela_detik`
+        dari hitungan pertama) lalu kembalikan jumlahnya - untuk membatasi permintaan
+        dan percobaan kode salah."""
+
     @abstractmethod
     async def simpan(self, no_hp: str, kode: str, ttl_detik: int) -> None: ...
 
@@ -23,22 +31,33 @@ class InMemoryOtpStore(OtpStore):
 
     def __init__(self) -> None:
         self._data: dict[str, tuple[str, float]] = {}
+        self._hitungan: dict[str, tuple[int, float]] = {}
+
+    async def hitung(self, kunci: str, jendela_detik: int) -> int:
+        sekarang = time.time()
+        jumlah, habis = self._hitungan.get(kunci, (0, 0.0))
+        if sekarang > habis:
+            jumlah, habis = 0, sekarang + jendela_detik
+        jumlah += 1
+        self._hitungan[kunci] = (jumlah, habis)
+        return jumlah
 
     async def simpan(self, no_hp: str, kode: str, ttl_detik: int) -> None:
-        self._data[no_hp] = (kode, time.time() + ttl_detik)
+        self._data[normalisasi_no_hp(no_hp)] = (kode, time.time() + ttl_detik)
 
     async def ambil(self, no_hp: str) -> str | None:
-        entry = self._data.get(no_hp)
+        kunci = normalisasi_no_hp(no_hp)
+        entry = self._data.get(kunci)
         if entry is None:
             return None
         kode, kedaluwarsa = entry
         if time.time() > kedaluwarsa:
-            del self._data[no_hp]
+            del self._data[kunci]
             return None
         return kode
 
     async def hapus(self, no_hp: str) -> None:
-        self._data.pop(no_hp, None)
+        self._data.pop(normalisasi_no_hp(no_hp), None)
 
 
 class RedisOtpStore(OtpStore):
@@ -48,7 +67,14 @@ class RedisOtpStore(OtpStore):
         self._client = redis.from_url(redis_url)
 
     def _key(self, no_hp: str) -> str:
-        return f"otp:{no_hp}"
+        return f"otp:{normalisasi_no_hp(no_hp)}"
+
+    async def hitung(self, kunci: str, jendela_detik: int) -> int:
+        kunci_redis = f"otp-hitung:{kunci}"
+        jumlah = await self._client.incr(kunci_redis)
+        if jumlah == 1:
+            await self._client.expire(kunci_redis, jendela_detik)
+        return int(jumlah)
 
     async def simpan(self, no_hp: str, kode: str, ttl_detik: int) -> None:
         await self._client.set(self._key(no_hp), kode, ex=ttl_detik)

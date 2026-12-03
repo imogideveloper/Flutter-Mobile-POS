@@ -55,7 +55,7 @@ async def test_otp_verify_sukses_mendaftarkan_toko_baru(
     assert body["refresh_token"]
 
     pengguna = (
-        await db_session.execute(select(Pengguna).where(Pengguna.no_hp == "081311112222"))
+        await db_session.execute(select(Pengguna).where(Pengguna.no_hp == "6281311112222"))
     ).scalar_one()
     assert pengguna.pin_hash is not None
 
@@ -172,3 +172,91 @@ async def test_refresh_token_mengeluarkan_access_token_baru(toko_a) -> None:
         resp = await ac.post("/auth/refresh", json={"refresh_token": refresh})
     assert resp.status_code == 200
     assert resp.json()["access_token"]
+
+
+async def _daftar(client: AsyncClient, otp_store: InMemoryOtpStore, no_hp: str) -> None:
+    await otp_store.simpan(no_hp, "123456", 300)
+    resp = await client.post(
+        "/auth/otp/verify",
+        json={
+            "no_hp": no_hp,
+            "kode": "123456",
+            "device_uid": "dev-" + no_hp,
+            "nama_perangkat": "HP",
+            "nama_toko": "Kedai Uji",
+            "nama_pemilik": "Budi",
+        },
+    )
+    assert resp.status_code == 200, resp.text
+
+
+async def test_nomor_disimpan_baku_dan_format_lain_dianggap_sama(
+    client: AsyncClient, db_session: AsyncSession, otp_store: InMemoryOtpStore
+) -> None:
+    await _daftar(client, otp_store, "081322223333")
+    simpan = (await db_session.execute(select(Pengguna).where(Pengguna.nama == "Budi"))).scalars().one()
+    assert simpan.no_hp == "6281322223333"
+
+    for varian in ("081322223333", "+6281322223333", "6281322223333", "81322223333", "0813-2222-3333"):
+        resp = await client.post("/auth/otp/request", json={"no_hp": varian, "mode": "daftar"})
+        assert resp.status_code == 409, varian
+        assert "sudah terdaftar" in resp.json()["detail"]
+
+
+async def test_mode_masuk_ditolak_untuk_nomor_belum_terdaftar(client: AsyncClient) -> None:
+    resp = await client.post("/auth/otp/request", json={"no_hp": "081377778888", "mode": "masuk"})
+    assert resp.status_code == 404
+    assert "belum terdaftar" in resp.json()["detail"]
+
+
+async def test_mode_masuk_dan_daftar_lolos_untuk_kondisi_yang_benar(
+    client: AsyncClient, otp_store: InMemoryOtpStore
+) -> None:
+    baru = await client.post("/auth/otp/request", json={"no_hp": "081388889999", "mode": "daftar"})
+    assert baru.status_code == 202
+    await _daftar(client, otp_store, "081388889999")
+    lama = await client.post("/auth/otp/request", json={"no_hp": "081388889999", "mode": "masuk"})
+    assert lama.status_code == 202
+
+
+async def test_verifikasi_daftar_untuk_nomor_terdaftar_ditolak(
+    client: AsyncClient, otp_store: InMemoryOtpStore
+) -> None:
+    await _daftar(client, otp_store, "081344445555")
+    await otp_store.simpan("6281344445555", "654321", 300)
+    resp = await client.post(
+        "/auth/otp/verify",
+        json={
+            "no_hp": "081344445555",
+            "kode": "654321",
+            "device_uid": "dev-lain",
+            "nama_perangkat": "HP 2",
+            "nama_toko": "Usaha Kedua",
+            "nama_pemilik": "Budi",
+        },
+    )
+    assert resp.status_code == 409
+
+
+async def test_permintaan_otp_dibatasi_per_nomor(client: AsyncClient) -> None:
+    kode_status = [
+        (await client.post("/auth/otp/request", json={"no_hp": "081300001111"})).status_code for _ in range(7)
+    ]
+    assert kode_status[:5] == [202] * 5
+    assert kode_status[5:] == [429, 429]
+
+
+async def test_kode_salah_berulang_menghanguskan_kode(client: AsyncClient, otp_store: InMemoryOtpStore) -> None:
+    await otp_store.simpan("081300002222", "111111", 300)
+    badan = {
+        "no_hp": "081300002222",
+        "device_uid": "d",
+        "nama_perangkat": "HP",
+        "nama_toko": "X",
+        "nama_pemilik": "Y",
+    }
+    for _ in range(5):
+        salah = await client.post("/auth/otp/verify", json={**badan, "kode": "000000"})
+        assert salah.status_code == 400
+    benar = await client.post("/auth/otp/verify", json={**badan, "kode": "111111"})
+    assert benar.status_code == 400  # kode sudah hangus, harus minta yang baru

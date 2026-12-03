@@ -149,7 +149,7 @@ class _FakeBackendApi implements BackendApi {
   }) => throw UnimplementedError();
 
   @override
-  Future<OtpRequestResult> otpRequest({required String noHp}) =>
+  Future<OtpRequestResult> otpRequest({required String noHp, String? mode}) =>
       throw UnimplementedError();
 
   @override

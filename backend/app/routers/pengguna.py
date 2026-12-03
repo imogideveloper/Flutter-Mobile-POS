@@ -20,6 +20,18 @@ from app.services.fitur_service import paket_efektif
 from app.services.izin_service import has_izin
 
 
+async def _pastikan_no_hp_belum_dipakai(
+    db: AsyncSession, no_hp: str | None, kecuali_id: uuid.UUID | None = None
+) -> None:
+    from app.routers.auth import cari_pengguna_by_hp
+
+    if not no_hp:
+        return
+    ada = await cari_pengguna_by_hp(db, no_hp)
+    if ada is not None and ada.id != kecuali_id:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Nomor HP ini sudah dipakai")
+
+
 async def _pastikan_role_milik_toko(db: AsyncSession, role_id: uuid.UUID, toko_id: uuid.UUID) -> Role:
     role = await db.get(Role, role_id)
     if role is None or role.deleted_at is not None or (not role.is_system and role.toko_id != toko_id):
@@ -137,6 +149,7 @@ async def tambah_pengguna(
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Role ini tidak punya izin pengguna.kelola")
 
     await _pastikan_kuota_pengguna(db, toko_id)
+    await _pastikan_no_hp_belum_dipakai(db, body.no_hp)
     await _pastikan_role_milik_toko(db, body.role_id, toko_id)
     await _pastikan_outlet_ids_milik_toko(db, body.outlet_ids, toko_id)
 
@@ -196,6 +209,7 @@ async def ubah_pengguna(
     pengguna = await _ambil_pengguna_milik_toko(pengguna_id, toko_id, db)
     updated = body.model_dump(exclude_unset=True)
     outlet_ids = updated.pop("outlet_ids", None)
+    await _pastikan_no_hp_belum_dipakai(db, updated.get("no_hp"), kecuali_id=pengguna.id)
 
     # Validasi kepemilikan role_id (404 kalau role_id tidak dikenal/milik
     # toko lain) WAJIB lebih dulu drpd aturan self/last-owner di bawah -
