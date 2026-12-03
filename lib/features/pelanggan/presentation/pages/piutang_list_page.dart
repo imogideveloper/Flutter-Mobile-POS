@@ -12,6 +12,7 @@ import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/pita_header.dart';
 import '../providers/piutang_providers.dart';
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 final _formatRupiah = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp', decimalDigits: 0);
 final _formatTanggal = DateFormat('dd/MM/yyyy');
 
@@ -105,7 +106,7 @@ class PiutangListPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => Center(child: Text('Gagal memuat piutang: $error')),
+        error: (error, stackTrace) => Center(child: Text(pesanGagal(error, 'Gagal memuat piutang'))),
       ),
     );
   }

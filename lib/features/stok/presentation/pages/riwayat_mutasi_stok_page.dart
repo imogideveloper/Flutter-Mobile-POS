@@ -12,6 +12,7 @@ import '../../domain/mutasi_item.dart';
 import '../../domain/riwayat_mutasi.dart';
 import '../providers/stok_providers.dart';
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 final _formatQty = NumberFormat.decimalPattern('id_ID');
 final _formatWaktu = DateFormat('d MMM yyyy HH:mm', 'id_ID');
 
@@ -66,7 +67,7 @@ class _RiwayatMutasiStokPageState extends ConsumerState<RiwayatMutasiStokPage> {
       appBar: AppBar(title: Text('Riwayat stok · ${widget.produkNama}')),
       body: riwayat.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Gagal memuat riwayat: $e')),
+        error: (e, _) => Center(child: Text(pesanGagal(e, 'Gagal memuat riwayat'))),
         data: (semua) {
           if (semua.isEmpty) {
             return const EmptyState(icon: Icons.history, message: 'Belum ada mutasi untuk produk ini');

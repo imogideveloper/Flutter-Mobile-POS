@@ -17,6 +17,7 @@ import '../../domain/pajak.dart';
 import '../../domain/status_pajak_usaha.dart';
 import '../providers/pajak_providers.dart';
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 class PajakListPage extends ConsumerWidget {
   const PajakListPage({super.key});
 
@@ -27,7 +28,7 @@ class PajakListPage extends ConsumerWidget {
     final sesi = await ref.read(authSessionStoreProvider).muat();
     if (sesi == null) {
       if (context.mounted) {
-        showAppToast(context, message: 'Perangkat belum terhubung ke server', variant: ToastVariant.warning);
+        showAppToast(context, message: kBelumMasuk, variant: ToastVariant.warning);
       }
       return;
     }
@@ -42,7 +43,7 @@ class PajakListPage extends ConsumerWidget {
       }
     } catch (e) {
       if (context.mounted) {
-        showAppToast(context, message: 'Gagal mengubah status pajak: $e', variant: ToastVariant.danger);
+        showAppToast(context, message: pesanGagal(e, 'Gagal mengubah status pajak'), variant: ToastVariant.danger);
       }
     }
   }
@@ -111,7 +112,7 @@ class PajakListPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => Center(child: Text('Gagal memuat pajak: $error')),
+        error: (error, stackTrace) => Center(child: Text(pesanGagal(error, 'Gagal memuat pajak'))),
       ),
     );
   }
@@ -137,10 +138,13 @@ class _PajakRow extends StatelessWidget {
                   pajak.nama,
                   style: AppTypography.bodyEmphasis.copyWith(color: pajak.aktif ? null : AppColors.textTertiary),
                 ),
-                Text(
-                  pajak.tipe == PajakTipe.pajak ? 'Pajak' : 'Service charge',
-                  style: AppTypography.secondary,
-                ),
+                // Jenisnya tidak diulang bila sudah sama dengan namanya (mis. "Service Charge").
+                if (pajak.nama.trim().toLowerCase() !=
+                    (pajak.tipe == PajakTipe.pajak ? 'pajak' : 'service charge'))
+                  Text(
+                    pajak.tipe == PajakTipe.pajak ? 'Pajak' : 'Service charge',
+                    style: AppTypography.secondary,
+                  ),
               ],
             ),
           ),

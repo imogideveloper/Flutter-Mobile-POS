@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 
 import '../../../../core/database/app_database.dart';
 import '../../../../core/network/auth_session_store.dart';
@@ -75,20 +76,20 @@ class LevelMemberAturanPoinPage extends ConsumerWidget {
                                   children: [
                                     Text(lm.nama),
                                     Text(
-                                      'Min belanja Rp${lm.minTotalBelanja} - diskon ${lm.diskonPersen}%',
+                                      'Min belanja Rp${lm.minTotalBelanja} - diskon ${_angka(lm.diskonPersen)}%',
                                       style: Theme.of(context).textTheme.bodySmall,
                                     ),
                                   ],
                                 ),
                               ),
-                              Text('${lm.pengaliPoin}x poin'),
+                              Text('${_angka(lm.pengaliPoin)}x poin'),
                             ],
                           ),
                         ),
                     ],
                   ),
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, s) => Text('Gagal memuat: $e'),
+            error: (e, s) => Text(pesanGagal(e, 'Gagal memuat')),
           ),
           const SizedBox(height: AppSpacing.xl),
           const FiturTerkunci(
@@ -117,9 +118,9 @@ class _LevelMemberDialogState extends ConsumerState<_LevelMemberDialog> {
   late final _minBelanjaController =
       TextEditingController(text: (widget.levelMemberEdit?.minTotalBelanja ?? 0).toString());
   late final _diskonController =
-      TextEditingController(text: (widget.levelMemberEdit?.diskonPersen ?? 0).toString());
+      TextEditingController(text: _angka(widget.levelMemberEdit?.diskonPersen ?? 0));
   late final _pengaliController =
-      TextEditingController(text: (widget.levelMemberEdit?.pengaliPoin ?? 1).toString());
+      TextEditingController(text: _angka(widget.levelMemberEdit?.pengaliPoin ?? 1));
   bool _menyimpan = false;
   bool _menghapus = false;
   String? _error;
@@ -139,7 +140,7 @@ class _LevelMemberDialogState extends ConsumerState<_LevelMemberDialog> {
     if (!_formKey.currentState!.validate()) return;
     final sesi = await ref.read(authSessionStoreProvider).muat();
     if (sesi == null) {
-      setState(() => _error = 'Device belum pairing ke backend.');
+      setState(() => _error = kBelumMasuk);
       return;
     }
     setState(() {
@@ -182,7 +183,7 @@ class _LevelMemberDialogState extends ConsumerState<_LevelMemberDialog> {
           ));
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
-      setState(() => _error = 'Gagal menyimpan: $e');
+      setState(() => _error = pesanGagal(e, 'Gagal menyimpan'));
     } finally {
       if (mounted) setState(() => _menyimpan = false);
     }
@@ -212,7 +213,7 @@ class _LevelMemberDialogState extends ConsumerState<_LevelMemberDialog> {
       await ref.read(pelangganDaoProvider).hapusLevelMemberLokal(widget.levelMemberEdit!.id);
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
-      setState(() => _error = 'Gagal menghapus: $e');
+      setState(() => _error = pesanGagal(e, 'Gagal menghapus'));
     } finally {
       if (mounted) setState(() => _menghapus = false);
     }
@@ -333,7 +334,7 @@ class _AturanPoinFormState extends ConsumerState<_AturanPoinForm> {
     if (!_formKey.currentState!.validate()) return;
     final sesi = await ref.read(authSessionStoreProvider).muat();
     if (sesi == null) {
-      setState(() => _error = 'Device belum pairing ke backend.');
+      setState(() => _error = kBelumMasuk);
       return;
     }
     setState(() {
@@ -368,7 +369,7 @@ class _AturanPoinFormState extends ConsumerState<_AturanPoinForm> {
         showAppToast(context, message: 'Aturan poin disimpan', variant: ToastVariant.success);
       }
     } catch (e) {
-      setState(() => _error = 'Gagal menyimpan: $e');
+      setState(() => _error = pesanGagal(e, 'Gagal menyimpan'));
     } finally {
       if (mounted) setState(() => _menyimpan = false);
     }
@@ -424,7 +425,7 @@ class _AturanPoinFormState extends ConsumerState<_AturanPoinForm> {
             TextFormField(
               key: const Key('aturanPoinForm.minTukarPoin'),
               controller: _minTukarController,
-              decoration: const InputDecoration(labelText: 'Minimal poin utk ditukar'),
+              decoration: const InputDecoration(labelText: 'Minimal poin untuk ditukar'),
               keyboardType: TextInputType.number,
               validator: (value) {
                 if (value == null || value.trim().isEmpty) return null;
@@ -454,3 +455,6 @@ class _AturanPoinFormState extends ConsumerState<_AturanPoinForm> {
     );
   }
 }
+
+/// Angka tanpa ".0" di belakang bila bulat (10.0 menjadi 10, 1.5 tetap 1.5).
+String _angka(num nilai) => nilai == nilai.roundToDouble() ? nilai.toStringAsFixed(0) : nilai.toString();

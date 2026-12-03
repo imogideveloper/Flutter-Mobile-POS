@@ -17,6 +17,7 @@ import '../../domain/jadwal_data.dart';
 /// Jadwal shift mingguan dan pengajuan cuti/sakit/izin (IMOGI no. 63). Langsung ke server (butuh
 /// internet). Pengelola (izin laporan.lihat) mengatur jadwal semua karyawan dan memutuskan pengajuan;
 /// peran lain melihat jadwalnya sendiri dan mengajukan cuti.
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 class JadwalCutiPage extends ConsumerStatefulWidget {
   const JadwalCutiPage({super.key});
 
@@ -41,7 +42,7 @@ class _JadwalCutiPageState extends ConsumerState<JadwalCutiPage> {
 
   Future<SesiBackend> _sesi() async {
     final sesi = await ref.read(authSessionStoreProvider).muat();
-    if (sesi == null) throw const BackendException(message: 'Perangkat belum terhubung ke server');
+    if (sesi == null) throw const BackendException(message: kBelumMasuk);
     return sesi;
   }
 
@@ -69,7 +70,7 @@ class _JadwalCutiPageState extends ConsumerState<JadwalCutiPage> {
     } on BackendException catch (e) {
       _error = _pesan(e);
     } catch (e) {
-      _error = 'Gagal memuat: $e';
+      _error = pesanGagal(e, 'Gagal memuat');
     } finally {
       if (mounted) setState(() => _memuat = false);
     }

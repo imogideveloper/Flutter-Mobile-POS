@@ -21,6 +21,7 @@ import '../../domain/promo.dart';
 import '../providers/promo_providers.dart';
 import '../../../../core/providers/baca_sekali.dart';
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 const _labelTipePromo = {PromoTipe.persen: 'Persen (%)', PromoTipe.nominal: 'Nominal (Rp)'};
 const _labelCakupanPromo = {PromoCakupan.transaksi: 'Seluruh transaksi', PromoCakupan.produk: 'Produk tertentu'};
 
@@ -115,7 +116,7 @@ class _PromoFormPageState extends ConsumerState<PromoFormPage> {
       setState(() => _produkTerpilih = hasil);
     } catch (e) {
       if (mounted) {
-        showAppToast(context, message: 'Gagal menyimpan produk: $e', variant: ToastVariant.danger);
+        showAppToast(context, message: pesanGagal(e, 'Gagal menyimpan produk'), variant: ToastVariant.danger);
       }
     }
   }
@@ -124,7 +125,7 @@ class _PromoFormPageState extends ConsumerState<PromoFormPage> {
     if (!_formKey.currentState!.validate()) return;
     final sesi = await ref.read(authSessionStoreProvider).muat();
     if (sesi == null) {
-      setState(() => _errorServer = 'Device belum pairing ke backend.');
+      setState(() => _errorServer = kBelumMasuk);
       return;
     }
 
@@ -181,7 +182,7 @@ class _PromoFormPageState extends ConsumerState<PromoFormPage> {
 
       if (mounted) context.pop();
     } catch (e) {
-      setState(() => _errorServer = 'Gagal menyimpan: $e');
+      setState(() => _errorServer = pesanGagal(e, 'Gagal menyimpan'));
     } finally {
       if (mounted) setState(() => _menyimpan = false);
     }
@@ -213,7 +214,7 @@ class _PromoFormPageState extends ConsumerState<PromoFormPage> {
       if (mounted) context.pop();
     } catch (e) {
       if (mounted) {
-        showAppToast(context, message: 'Gagal menghapus: $e', variant: ToastVariant.danger);
+        showAppToast(context, message: pesanGagal(e, 'Gagal menghapus'), variant: ToastVariant.danger);
       }
     } finally {
       if (mounted) setState(() => _menghapus = false);

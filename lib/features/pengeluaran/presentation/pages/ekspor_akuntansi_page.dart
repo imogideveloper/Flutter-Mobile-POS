@@ -13,6 +13,7 @@ import 'settlement_page.dart' show tanggalIso;
 
 /// Ekspor ringkasan harian ke CSV untuk software akuntansi (IMOGI no. 85). Butuh internet; berkas dibuat server
 /// lalu dibagikan lewat menu bagikan. Tiap baris membawa kode akun usulan dari bagan akun standar.
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 class EksporAkuntansiPage extends ConsumerStatefulWidget {
   const EksporAkuntansiPage({super.key});
 
@@ -44,7 +45,7 @@ class _EksporAkuntansiPageState extends ConsumerState<EksporAkuntansiPage> {
     setState(() => _mengekspor = true);
     try {
       final sesi = await ref.read(authSessionStoreProvider).muat();
-      if (sesi == null) throw const BackendException(message: 'Perangkat belum terhubung ke server');
+      if (sesi == null) throw const BackendException(message: kBelumMasuk);
       final json = await ref.read(backendApiProvider).getJson(
         accessToken: sesi.accessToken,
         path: '/ekspor-akuntansi',
@@ -65,7 +66,7 @@ class _EksporAkuntansiPageState extends ConsumerState<EksporAkuntansiPage> {
         );
       }
     } catch (e) {
-      if (mounted) showAppToast(context, message: 'Gagal mengekspor: $e', variant: ToastVariant.danger);
+      if (mounted) showAppToast(context, message: pesanGagal(e, 'Gagal mengekspor'), variant: ToastVariant.danger);
     } finally {
       if (mounted) setState(() => _mengekspor = false);
     }

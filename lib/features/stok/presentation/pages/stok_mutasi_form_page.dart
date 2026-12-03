@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 
 import '../../../../core/providers/session_provider.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -108,7 +109,7 @@ class _StokMutasiFormPageState extends ConsumerState<StokMutasiFormPage> {
                     validator: (value) => value == null ? 'Pilih produk' : null,
                   ),
                   loading: () => const LinearProgressIndicator(),
-                  error: (error, stackTrace) => Text('Gagal memuat produk: $error'),
+                  error: (error, stackTrace) => Text(pesanGagal(error, 'Gagal memuat produk')),
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 DropdownButtonFormField<MutasiJenis>(

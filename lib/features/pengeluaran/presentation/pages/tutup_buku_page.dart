@@ -12,6 +12,7 @@ import 'settlement_page.dart' show tanggalIso;
 
 /// Tutup buku (IMOGI no. 78). Hanya Owner yang bisa menutup atau membuka kembali. Setelah ditutup, pengeluaran,
 /// settlement, dan anggaran bertanggal pada/sebelum tanggal tutup tidak bisa diubah. Butuh internet.
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 class TutupBukuPage extends ConsumerStatefulWidget {
   const TutupBukuPage({super.key});
 
@@ -41,7 +42,7 @@ class _TutupBukuPageState extends ConsumerState<TutupBukuPage> {
 
   Future<String> _token() async {
     final sesi = await ref.read(authSessionStoreProvider).muat();
-    if (sesi == null) throw const BackendException(message: 'Perangkat belum terhubung ke server');
+    if (sesi == null) throw const BackendException(message: kBelumMasuk);
     return sesi.accessToken;
   }
 
@@ -63,7 +64,7 @@ class _TutupBukuPageState extends ConsumerState<TutupBukuPage> {
     } on BackendException catch (e) {
       _error = e.tidakAdaKoneksi ? 'Butuh internet untuk melihat status tutup buku.' : e.message;
     } catch (e) {
-      _error = 'Gagal memuat: $e';
+      _error = pesanGagal(e, 'Gagal memuat');
     } finally {
       if (mounted) setState(() => _memuat = false);
     }
@@ -75,8 +76,7 @@ class _TutupBukuPageState extends ConsumerState<TutupBukuPage> {
       builder: (ctx) => AlertDialog(
         title: const Text('Tutup buku?'),
         content: Text(
-          'Pembukuan sampai ${tanggalIso(_pilihan)} akan dikunci: pengeluaran, settlement, dan anggaran '
-          'pada tanggal itu atau sebelumnya tidak bisa diubah. Hanya Owner yang bisa membukanya kembali.',
+          'Pembukuan sampai ${tanggalIso(_pilihan)} akan dikunci dan tidak bisa diubah. Hanya Owner yang bisa membukanya lagi.',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),

@@ -18,6 +18,7 @@ import '../../../../core/widgets/empty_state.dart';
 import '../../../shift/presentation/providers/shift_providers.dart';
 
 /// Outlet yang boleh dipakai pengguna ini (IMOGI no. 87), diambil dari server.
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 class OutletPilihan {
   const OutletPilihan({required this.id, required this.nama, required this.kode, this.alamat});
 
@@ -104,7 +105,7 @@ Future<void> tambahOutlet(BuildContext context, WidgetRef ref, List<OutletPiliha
   }
   try {
     final sesi = await ref.read(authSessionStoreProvider).muat();
-    if (sesi == null) throw const BackendException(message: 'Perangkat belum terhubung ke server');
+    if (sesi == null) throw const BackendException(message: kBelumMasuk);
     await ref.read(backendApiProvider).postJson(
       accessToken: sesi.accessToken,
       path: '/outlets',
@@ -149,7 +150,7 @@ class GantiOutletPage extends ConsumerWidget {
       builder: (ctx) => AlertDialog(
         title: Text('Pindah ke ${outlet.nama}?'),
         content: const Text(
-          'Produk, stok, dan pengaturan akan menampilkan data outlet ini. Transaksi yang belum terkirim tetap aman dan akan dikirim ke outlet asalnya.',
+          'Produk, stok, dan pengaturan mengikuti outlet yang dipilih.',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
@@ -184,7 +185,7 @@ class GantiOutletPage extends ConsumerWidget {
           : null,
       body: outlet.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Gagal memuat outlet (perlu internet): $e')),
+        error: (e, _) => Center(child: Text(pesanGagal(e, 'Gagal memuat outlet (perlu internet)'))),
         data: (items) {
           if (items.isEmpty) {
             return const EmptyState(icon: Icons.storefront_outlined, message: 'Belum ada outlet yang bisa dipakai');

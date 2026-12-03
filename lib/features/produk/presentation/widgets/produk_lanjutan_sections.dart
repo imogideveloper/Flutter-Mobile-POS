@@ -27,6 +27,7 @@ import '../../../../core/theme/app_spacing.dart';
 /// panggilan API kalau cache lokal SUDAH TAHU fitur ini terkunci; kalau
 /// belum tahu (belum pernah sync - gate error/loading), tetap coba spt
 /// biasa, server yang jadi penentu akhir.
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 bool _fiturTerkunciLokal(WidgetRef ref, String kode) {
   final gateAsync = ref.read(featureGateProvider);
   final gate = gateAsync is AsyncData<FeatureGate> ? gateAsync.value : null;
@@ -101,7 +102,7 @@ class _ProdukPajakSectionState extends ConsumerState<_ProdukPajakSection> {
           );
       _pajakTerpilih = (hasil as List).map((e) => e['pajak_id'] as String).toSet();
     } catch (e) {
-      _error = 'Gagal memuat pajak produk: $e';
+      _error = pesanGagal(e, 'Gagal memuat pajak produk');
     } finally {
       if (mounted) setState(() => _memuat = false);
     }
@@ -131,7 +132,7 @@ class _ProdukPajakSectionState extends ConsumerState<_ProdukPajakSection> {
       });
     } catch (e) {
       if (mounted) {
-        showAppToast(context, message: 'Gagal mengubah: $e', variant: ToastVariant.danger);
+        showAppToast(context, message: pesanGagal(e, 'Gagal mengubah'), variant: ToastVariant.danger);
       }
     }
   }
@@ -171,7 +172,7 @@ class _ProdukPajakSectionState extends ConsumerState<_ProdukPajakSection> {
                       ],
                     ),
               loading: () => const LinearProgressIndicator(),
-              error: (e, s) => Text('Gagal memuat pajak: $e'),
+              error: (e, s) => Text(pesanGagal(e, 'Gagal memuat pajak')),
             ),
         ],
       ),
@@ -218,7 +219,7 @@ class _ResepSectionState extends ConsumerState<_ResepSection> {
           );
       _daftar = (hasil as List).cast<Map<String, dynamic>>();
     } catch (e) {
-      _error = 'Gagal memuat resep: $e';
+      _error = pesanGagal(e, 'Gagal memuat resep');
     } finally {
       if (mounted) setState(() => _memuat = false);
     }
@@ -316,7 +317,7 @@ class _BundlingSectionState extends ConsumerState<_BundlingSection> {
           );
       _daftar = (hasil as List).cast<Map<String, dynamic>>();
     } catch (e) {
-      _error = 'Gagal memuat bundling: $e';
+      _error = pesanGagal(e, 'Gagal memuat bundling');
     } finally {
       if (mounted) setState(() => _memuat = false);
     }
@@ -431,7 +432,7 @@ class _ResepBundlingDialogState extends ConsumerState<_ResepBundlingDialog> {
     }
     final sesi = await _ambilSesi(ref);
     if (sesi == null) {
-      setState(() => _error = 'Device belum pairing ke backend.');
+      setState(() => _error = kBelumMasuk);
       return;
     }
     setState(() {
@@ -454,7 +455,7 @@ class _ResepBundlingDialogState extends ConsumerState<_ResepBundlingDialog> {
       }
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
-      setState(() => _error = 'Gagal menyimpan: $e');
+      setState(() => _error = pesanGagal(e, 'Gagal menyimpan'));
     } finally {
       if (mounted) setState(() => _menyimpan = false);
     }
@@ -483,7 +484,7 @@ class _ResepBundlingDialogState extends ConsumerState<_ResepBundlingDialog> {
           );
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
-      setState(() => _error = 'Gagal menghapus: $e');
+      setState(() => _error = pesanGagal(e, 'Gagal menghapus'));
     } finally {
       if (mounted) setState(() => _menghapus = false);
     }
@@ -521,7 +522,7 @@ class _ResepBundlingDialogState extends ConsumerState<_ResepBundlingDialog> {
                   onChanged: (value) => setState(() => _produkTerpilih = value),
                 ),
                 loading: () => const LinearProgressIndicator(),
-                error: (e, s) => Text('Gagal memuat produk: $e'),
+                error: (e, s) => Text(pesanGagal(e, 'Gagal memuat produk')),
               ),
             TextFormField(
               key: const Key('resepBundlingDialog.qty'),
@@ -656,7 +657,7 @@ class _HargaGrosirDialogState extends ConsumerState<_HargaGrosirDialog> {
     if (!_formKey.currentState!.validate()) return;
     final sesi = await _ambilSesi(ref);
     if (sesi == null) {
-      setState(() => _error = 'Device belum pairing ke backend.');
+      setState(() => _error = kBelumMasuk);
       return;
     }
     setState(() {
@@ -689,7 +690,7 @@ class _HargaGrosirDialogState extends ConsumerState<_HargaGrosirDialog> {
           ));
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
-      setState(() => _error = 'Gagal menyimpan: $e');
+      setState(() => _error = pesanGagal(e, 'Gagal menyimpan'));
     } finally {
       if (mounted) setState(() => _menyimpan = false);
     }
@@ -719,7 +720,7 @@ class _HargaGrosirDialogState extends ConsumerState<_HargaGrosirDialog> {
       await ref.read(hargaDaoProvider).hapusHargaGrosirLokal(widget.itemEdit!.id);
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
-      setState(() => _error = 'Gagal menghapus: $e');
+      setState(() => _error = pesanGagal(e, 'Gagal menghapus'));
     } finally {
       if (mounted) setState(() => _menghapus = false);
     }
@@ -887,7 +888,7 @@ class _HargaOutletDialogState extends ConsumerState<_HargaOutletDialog> {
       final hasil = await ref.read(backendApiProvider).getJson(accessToken: sesi.accessToken, path: '/outlets');
       _daftarOutlet = (hasil as List).cast<Map<String, dynamic>>();
     } catch (e) {
-      _error = 'Gagal memuat outlet: $e';
+      _error = pesanGagal(e, 'Gagal memuat outlet');
     } finally {
       if (mounted) setState(() => _memuatOutlet = false);
     }
@@ -907,7 +908,7 @@ class _HargaOutletDialogState extends ConsumerState<_HargaOutletDialog> {
     }
     final sesi = await _ambilSesi(ref);
     if (sesi == null) {
-      setState(() => _error = 'Device belum pairing ke backend.');
+      setState(() => _error = kBelumMasuk);
       return;
     }
     setState(() {
@@ -940,7 +941,7 @@ class _HargaOutletDialogState extends ConsumerState<_HargaOutletDialog> {
           ));
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
-      setState(() => _error = 'Gagal menyimpan: $e');
+      setState(() => _error = pesanGagal(e, 'Gagal menyimpan'));
     } finally {
       if (mounted) setState(() => _menyimpan = false);
     }
@@ -951,7 +952,7 @@ class _HargaOutletDialogState extends ConsumerState<_HargaOutletDialog> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Hapus harga outlet?'),
-        content: Text('Harga khusus utk outlet "${widget.itemEdit!.outletId}" akan dihapus.'),
+        content: Text('Harga khusus untuk outlet "${widget.itemEdit!.outletId}" akan dihapus.'),
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Batal')),
           FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Hapus')),
@@ -970,7 +971,7 @@ class _HargaOutletDialogState extends ConsumerState<_HargaOutletDialog> {
       await ref.read(hargaDaoProvider).hapusHargaOutletLokal(widget.itemEdit!.id);
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
-      setState(() => _error = 'Gagal menghapus: $e');
+      setState(() => _error = pesanGagal(e, 'Gagal menghapus'));
     } finally {
       if (mounted) setState(() => _menghapus = false);
     }

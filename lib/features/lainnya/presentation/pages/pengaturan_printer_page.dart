@@ -121,7 +121,7 @@ class _PengaturanPrinterPageState extends ConsumerState<PengaturanPrinterPage> {
       final baris = <BarisStruk>[
         const BarisStruk('TES CETAK', rata: RataStruk.tengah, tebal: true),
         BarisStruk('-' * pengaturan.lebarKarakter),
-        const BarisStruk('Printer tersambung dgn benar.'),
+        const BarisStruk('Printer tersambung.'),
         BarisStruk('Lebar kertas: $_lebarKertasMm mm'),
         BarisStruk('-' * pengaturan.lebarKarakter),
       ];
@@ -228,7 +228,7 @@ class _PengaturanPrinterPageState extends ConsumerState<PengaturanPrinterPage> {
             )
           else if (_daftarPerangkat.isEmpty)
             Text(
-              'Belum ada printer terpasangkan - pasangkan dulu lewat Pengaturan Bluetooth HP.',
+              'Belum ada printer. Pasangkan lewat Bluetooth HP.',
               style: AppTypography.secondary,
             )
           else
@@ -309,7 +309,7 @@ class _PengaturanPrinterPageState extends ConsumerState<PengaturanPrinterPage> {
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            'Stiker per porsi untuk ditempel di kemasan. Pakai printer label termal (bahasa TSPL), terpisah dari printer struk.',
+            'Stiker untuk kemasan, memakai printer label yang terpisah dari printer struk.',
             style: AppTypography.secondary,
           ),
           const SizedBox(height: AppSpacing.sm),

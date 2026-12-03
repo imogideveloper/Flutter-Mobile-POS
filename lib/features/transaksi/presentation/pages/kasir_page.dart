@@ -34,6 +34,7 @@ import '../providers/keranjang_provider.dart';
 import '../providers/transaksi_providers.dart';
 import '../../../../core/providers/baca_sekali.dart';
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 final _formatRupiah = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp', decimalDigits: 0);
 
 class KasirPage extends ConsumerWidget {
@@ -107,7 +108,7 @@ class KasirPage extends ConsumerWidget {
                   ))
             : const _KasirGrid(),
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => Center(child: Text('Gagal memuat shift: $error')),
+        error: (error, stackTrace) => Center(child: Text(pesanGagal(error, 'Gagal memuat shift'))),
       ),
     );
   }
@@ -414,7 +415,7 @@ class _KasirGridState extends ConsumerState<_KasirGrid> {
               );
             },
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (error, stackTrace) => Center(child: Text('Gagal memuat produk: $error')),
+            error: (error, stackTrace) => Center(child: Text(pesanGagal(error, 'Gagal memuat produk'))),
           ),
         ),
         SafeArea(

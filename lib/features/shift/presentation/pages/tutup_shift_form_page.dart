@@ -114,7 +114,7 @@ class _TutupShiftFormPageState extends ConsumerState<TutupShiftFormPage> {
         title: const Text('Masih ada pesanan tersimpan'),
         content: Text(
           'Ada $jumlah pesanan tersimpan (open bill) yang belum dibayar/dibatalkan. '
-          'Pesanan itu tetap tersimpan dan bisa dilanjutkan di shift berikutnya - tetap tutup shift sekarang?',
+          'Pesanan itu tetap tersimpan dan bisa dilanjutkan di shift berikutnya. Tutup shift sekarang?',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Batal')),
@@ -145,7 +145,7 @@ class _TutupShiftFormPageState extends ConsumerState<TutupShiftFormPage> {
       if (id == null) {
         showAppToast(
           context,
-          message: 'Shift milik kasir lain hanya bisa ditutup dengan persetujuan Owner/Manajer',
+          message: 'Perlu persetujuan Owner atau Manajer',
           variant: ToastVariant.danger,
         );
         return;
@@ -199,8 +199,7 @@ class _TutupShiftFormPageState extends ConsumerState<TutupShiftFormPage> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    'Shift ini dibuka oleh ${_namaPembuka ?? 'kasir lain'}. Menutupnya perlu persetujuan '
-                    'Owner/Manajer, dan nama Anda dicatat sebagai penutup.',
+                    'Shift ini dibuka ${_namaPembuka ?? 'kasir lain'}. Perlu persetujuan Owner atau Manajer.',
                     style: AppTypography.secondary.copyWith(color: AppColors.warningTextStrong),
                   ),
                 ),
@@ -241,11 +240,6 @@ class _TutupShiftFormPageState extends ConsumerState<TutupShiftFormPage> {
                                   style: AppTypography.bodyEmphasis.copyWith(color: AppColors.primary),
                                 ),
                         ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Modal awal + tunai masuk + kas masuk - kas keluar - refund tunai',
-                        style: AppTypography.secondary,
                       ),
                     ],
                     const SizedBox(height: AppSpacing.lg),

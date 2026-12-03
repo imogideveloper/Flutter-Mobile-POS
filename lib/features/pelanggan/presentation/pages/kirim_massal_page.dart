@@ -230,7 +230,7 @@ class _KirimMassalPageState extends ConsumerState<KirimMassalPage> {
               width: double.infinity,
               child: FilledButton(
                 key: const Key('kirimMassal.mulai'),
-                style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+                style: FilledButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white),
                 onPressed: dipilihAda.isEmpty || _pesan.text.trim().isEmpty
                     ? null
                     : () => setState(() {

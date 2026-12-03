@@ -50,7 +50,7 @@ class LainnyaPage extends ConsumerWidget {
             const Padding(
               padding: EdgeInsets.all(16),
               child: Text(
-                'Kunci layar otomatis: HP kembali ke layar PIN bila tidak disentuh selama waktu ini.',
+                'Kembali ke layar PIN bila tidak disentuh selama waktu ini.',
                 textAlign: TextAlign.center,
               ),
             ),
@@ -84,9 +84,8 @@ class LainnyaPage extends ConsumerWidget {
       showAppToast(
         context,
         message:
-            '${hasil.transaksiTerkirim} transaksi terkirim, '
-            '${hasil.jumlahDiterimaPull} data master diperbarui'
-            '${hasil.transaksiDitolak > 0 ? ' (${hasil.transaksiDitolak} ditolak)' : ''}',
+            '${hasil.transaksiTerkirim} transaksi terkirim'
+            '${hasil.transaksiDitolak > 0 ? ', ${hasil.transaksiDitolak} ditolak' : ''}',
         variant: hasil.transaksiDitolak > 0
             ? ToastVariant.warning
             : ToastVariant.success,
@@ -95,7 +94,7 @@ class LainnyaPage extends ConsumerWidget {
       if (context.mounted) {
         showAppToast(
           context,
-          message: 'Sync gagal: ${e.message}',
+          message: 'Gagal mengirim data: ${e.message}',
           variant: ToastVariant.danger,
         );
       }
@@ -246,8 +245,8 @@ class LainnyaPage extends ConsumerWidget {
                         Expanded(
                           child: Text(
                             jumlahBelumSync == 0
-                                ? 'Semua transaksi tersinkron'
-                                : '$jumlahBelumSync transaksi menunggu sync',
+                                ? 'Semua transaksi terkirim'
+                                : '$jumlahBelumSync transaksi belum terkirim',
                             style: AppTypography.secondary.copyWith(color: AppColors.surface),
                           ),
                         ),

@@ -25,6 +25,7 @@ import '../../features/stok/data/local/stok_dao.dart';
 import '../../features/stok/data/local/tables/mutasi_stok_table.dart'
     show mutasiJenisPostgresValue, mutasiRefManualDitolak, mutasiRefManualTerkirim;
 import '../../features/transaksi/data/local/metode_bayar_dao.dart';
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 import '../../features/transaksi/data/local/tables/metode_bayar_table.dart';
 import '../../features/transaksi/data/local/transaksi_dao.dart';
 import '../database/app_database.dart';
@@ -123,7 +124,7 @@ class SyncRepository {
   Future<HasilSync> _jalankanSekali({String? outletId}) async {
     final sesi = await sessionStore.muat();
     if (sesi == null) {
-      throw const BackendException(message: 'Device belum pairing ke backend');
+      throw const BackendException(message: kBelumMasuk);
     }
 
     final (terkirim, ditolak) = await _push(sesi);

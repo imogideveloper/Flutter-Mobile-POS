@@ -436,7 +436,7 @@ class KeranjangPage extends ConsumerWidget {
     if (aturan == null || !aturan.aktif || aturan.nilaiTukarPoin <= 0) {
       showAppToast(
         context,
-        message: 'Penukaran poin belum diaktifkan utk toko ini',
+        message: 'Penukaran poin belum diaktifkan untuk toko ini',
         variant: ToastVariant.warning,
       );
       return;

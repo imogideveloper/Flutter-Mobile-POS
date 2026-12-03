@@ -16,6 +16,8 @@ import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../fitur/presentation/providers/feature_gate_provider.dart';
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
+import 'package:apps_pos/core/utils/mode_pengembang.dart';
 final _formatRupiah = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp', decimalDigits: 0);
 final _formatTanggal = DateFormat('d MMM yyyy', 'id_ID');
 
@@ -95,7 +97,7 @@ class _PaketLanggananPageState extends ConsumerState<PaketLanggananPage> {
       final sesi = await ref.read(authSessionStoreProvider).muat();
       if (sesi == null) {
         setState(() {
-          _error = 'Device belum pairing ke backend';
+          _error = kBelumMasuk;
           _memuat = false;
         });
         return;
@@ -119,7 +121,7 @@ class _PaketLanggananPageState extends ConsumerState<PaketLanggananPage> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _error = 'Gagal memuat: $e';
+          _error = pesanGagal(e, 'Gagal memuat');
           _memuat = false;
         });
       }
@@ -390,17 +392,12 @@ class _PaketLanggananPageState extends ConsumerState<PaketLanggananPage> {
               ),
             ],
           ),
-          if (_berlangganan) ...[
+          if (_berlangganan && berakhir != null) ...[
             const SizedBox(height: AppSpacing.xs),
             Text(
-              berakhir == null
-                  ? 'Semua fitur terbuka'
-                  : 'Semua fitur terbuka, berlaku sampai ${_formatTanggal.format(DateTime.parse(berakhir).toLocal())}',
+              'Berlaku sampai ${_formatTanggal.format(DateTime.parse(berakhir).toLocal())}',
               style: AppTypography.secondary,
             ),
-          ] else if (!_trialAktif) ...[
-            const SizedBox(height: AppSpacing.xs),
-            Text('Fitur dasar. Berlangganan untuk membuka semua fitur.', style: AppTypography.secondary),
           ],
           if (_trialAktif) ...[
             const SizedBox(height: AppSpacing.md),
@@ -459,8 +456,8 @@ class _PaketLanggananPageState extends ConsumerState<PaketLanggananPage> {
             const SizedBox(height: AppSpacing.xs),
             Text(
               sisa == 0
-                  ? 'Free trial berakhir hari ini. Berlangganan supaya semua fitur tetap aktif.'
-                  : 'Free trial berakhir dalam $sisa hari. Berlangganan supaya semua fitur tetap aktif.',
+                  ? 'Free trial berakhir hari ini.'
+                  : 'Free trial berakhir dalam $sisa hari.',
               key: const Key('paketLangganan.peringatanTrial'),
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.warningText),
             ),
@@ -519,11 +516,6 @@ class _PaketLanggananPageState extends ConsumerState<PaketLanggananPage> {
             '${_formatRupiah.format(paket.hargaBulanan)} / bulan',
             key: const Key('paketLangganan.harga'),
             style: AppTypography.headerTitle.copyWith(color: AppColors.primaryDark),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            'Semua fitur terbuka. Satu harga untuk semua outlet, karyawan, dan produk.',
-            style: AppTypography.secondary,
           ),
           const SizedBox(height: AppSpacing.md),
           const Divider(height: 1),
@@ -764,12 +756,15 @@ class _ModalPembayaranState extends State<_ModalPembayaran> {
                 onPressed: _memproses ? null : () => _tangani(widget.onCekStatus),
                 child: Text(_memproses ? 'Memeriksa...' : 'Sudah bayar, cek status'),
               ),
-              const SizedBox(height: AppSpacing.sm),
-              OutlinedButton(
-                key: const Key('paketLanggananForm.simulasikan'),
-                onPressed: _memproses ? null : () => _tangani(widget.onSimulasikan),
-                child: Text(_memproses ? 'Memproses...' : 'Simulasikan pembayaran (mode testing)'),
-              ),
+              // Tombol simulasi hanya untuk pengembang (sandbox); tidak tampil di rilis pelanggan.
+              if (kModePengembang) ...[
+                const SizedBox(height: AppSpacing.sm),
+                OutlinedButton(
+                  key: const Key('paketLanggananForm.simulasikan'),
+                  onPressed: _memproses ? null : () => _tangani(widget.onSimulasikan),
+                  child: Text(_memproses ? 'Memproses...' : 'Simulasikan pembayaran (sandbox)'),
+                ),
+              ],
               const SizedBox(height: AppSpacing.sm),
               Center(
                 child: TextButton(

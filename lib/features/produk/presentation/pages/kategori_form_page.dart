@@ -20,6 +20,7 @@ import '../providers/produk_providers.dart' show produkDaoProvider, stasiunDapur
 /// Tambah/ubah kategori produk - online-direct (pola sama dgn
 /// pajak_form_page.dart): simpan LANGSUNG ke backend, cache lokal
 /// diperbarui sesudahnya supaya daftar langsung terlihat.
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 class KategoriFormPage extends ConsumerStatefulWidget {
   const KategoriFormPage({super.key, this.kategoriEdit});
 
@@ -65,7 +66,7 @@ class _KategoriFormPageState extends ConsumerState<KategoriFormPage> {
     if (!_formKey.currentState!.validate()) return;
     final sesi = await ref.read(authSessionStoreProvider).muat();
     if (sesi == null) {
-      setState(() => _errorServer = 'Device belum pairing ke backend.');
+      setState(() => _errorServer = kBelumMasuk);
       return;
     }
 
@@ -112,7 +113,7 @@ class _KategoriFormPageState extends ConsumerState<KategoriFormPage> {
 
       if (mounted) context.pop();
     } catch (e) {
-      setState(() => _errorServer = 'Gagal menyimpan: $e');
+      setState(() => _errorServer = pesanGagal(e, 'Gagal menyimpan'));
     } finally {
       if (mounted) setState(() => _menyimpan = false);
     }
@@ -146,7 +147,7 @@ class _KategoriFormPageState extends ConsumerState<KategoriFormPage> {
       if (mounted) context.pop();
     } catch (e) {
       if (mounted) {
-        showAppToast(context, message: 'Gagal menghapus: $e', variant: ToastVariant.danger);
+        showAppToast(context, message: pesanGagal(e, 'Gagal menghapus'), variant: ToastVariant.danger);
       }
     } finally {
       if (mounted) setState(() => _menghapus = false);

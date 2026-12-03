@@ -109,8 +109,7 @@ class _BukaShiftFormPageState extends ConsumerState<BukaShiftFormPage> {
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     const Text(
-                      'Hitung uang tunai di laci sebelum mulai. Angka ini jadi dasar '
-                      'perhitungan saat tutup shift.',
+                      'Hitung uang tunai di laci sebelum mulai.',
                     ),
                   ],
                 ),

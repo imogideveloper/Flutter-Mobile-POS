@@ -12,6 +12,7 @@ import '../../../../core/widgets/status_badge.dart';
 import '../../domain/admin_data.dart';
 import '../providers/admin_providers.dart';
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 final _formatTanggal = DateFormat('d MMM yyyy', 'id_ID');
 
 /// Dashboard Administrator: Ringkasan usaha, daftar Usaha, dan peta Fitur
@@ -116,7 +117,7 @@ Widget _galat(Object error, VoidCallback ulangi) => Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Gagal memuat: $error', textAlign: TextAlign.center),
+            Text(pesanGagal(error, 'Gagal memuat'), textAlign: TextAlign.center),
             const SizedBox(height: AppSpacing.md),
             OutlinedButton(onPressed: ulangi, child: const Text('Coba lagi')),
           ],

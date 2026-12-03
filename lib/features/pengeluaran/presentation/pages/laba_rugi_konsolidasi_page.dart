@@ -16,6 +16,7 @@ import '../../domain/pengeluaran.dart';
 
 /// Laporan keuangan konsolidasi multi-outlet (IMOGI no. 84): laba rugi tiap outlet dan total toko.
 /// Butuh internet; hanya Owner/Manajer dan paket yang memiliki fitur ini.
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 class LabaRugiKonsolidasiPage extends ConsumerStatefulWidget {
   const LabaRugiKonsolidasiPage({super.key});
 
@@ -42,7 +43,7 @@ class _LabaRugiKonsolidasiPageState extends ConsumerState<LabaRugiKonsolidasiPag
     });
     try {
       final sesi = await ref.read(authSessionStoreProvider).muat();
-      if (sesi == null) throw const BackendException(message: 'Perangkat belum terhubung ke server');
+      if (sesi == null) throw const BackendException(message: kBelumMasuk);
       final (dari, sampai) = _rentang.tanggal(DateTime.now());
       final json = await ref.read(backendApiProvider).getJson(
         accessToken: sesi.accessToken,
@@ -59,7 +60,7 @@ class _LabaRugiKonsolidasiPageState extends ConsumerState<LabaRugiKonsolidasiPag
       _error = e.tidakAdaKoneksi ? 'Butuh internet untuk melihat laporan.' : e.message;
     } catch (e) {
       _data = null;
-      _error = 'Gagal memuat: $e';
+      _error = pesanGagal(e, 'Gagal memuat');
     } finally {
       if (mounted) setState(() => _memuat = false);
     }
@@ -167,8 +168,7 @@ class _LabaRugiKonsolidasiPageState extends ConsumerState<LabaRugiKonsolidasiPag
         ),
         const SizedBox(height: AppSpacing.md),
         Text(
-          'Rumus sama dengan laporan Laba rugi per outlet (belanja bahan tidak dikurangkan lagi, refund sudah '
-          'dikurangkan dari penjualan). Total toko memuat biaya yang dicatat tanpa outlet.',
+          'Total toko sudah termasuk biaya yang dicatat tanpa outlet.',
           style: AppTypography.secondary,
         ),
       ],

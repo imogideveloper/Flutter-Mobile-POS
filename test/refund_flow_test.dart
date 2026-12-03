@@ -248,7 +248,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
   });
 
-  testWidgets('BUG-014 - transaksi belum ada di server (404) menampilkan petunjuk sinkron, bukan "tidak ditemukan"',
+  testWidgets('BUG-014 - transaksi belum terkirim (404) menampilkan petunjuk kirim dulu, bukan "tidak ditemukan"',
       (tester) async {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
@@ -294,8 +294,8 @@ void main() {
     await tester.tap(find.text('buka refund'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('belum ada di server'), findsOneWidget);
-    expect(find.textContaining('Sinkronkan dulu'), findsOneWidget);
+    expect(find.textContaining('belum terkirim'), findsOneWidget);
+    expect(find.textContaining('Kirim dulu'), findsOneWidget);
     expect(find.text('Transaksi tidak ditemukan'), findsNothing);
 
     await tester.pumpWidget(const SizedBox());

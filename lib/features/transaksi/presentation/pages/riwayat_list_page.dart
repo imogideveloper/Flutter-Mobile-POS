@@ -18,6 +18,7 @@ import '../../data/local/tables/transaksi_table.dart' show TransaksiStatus, tran
 import '../providers/transaksi_providers.dart';
 import 'transaksi_detail_page.dart';
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 final _formatRupiah = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp', decimalDigits: 0);
 final _formatWaktu = DateFormat('HH.mm');
 final _formatTanggalSingkat = DateFormat('d MMM', 'id_ID');
@@ -174,7 +175,7 @@ class _RiwayatListPageState extends ConsumerState<RiwayatListPage> {
       }
       return;
     }
-    if (_rentangTerakhirDicoba == (dari, sampai)) return; // sudah/sedang dicoba utk rentang persis ini
+    if (_rentangTerakhirDicoba == (dari, sampai)) return; // sudah/sedang dicoba untuk rentang persis ini
     _rentangTerakhirDicoba = (dari, sampai);
 
     setState(() => _memuatRemote = true);
@@ -319,16 +320,6 @@ class _RiwayatListPageState extends ConsumerState<RiwayatListPage> {
                     _remoteError!,
                     style: AppTypography.secondary.copyWith(color: AppColors.warningTextStrong),
                   ),
-                )
-              else if (_remoteItems != null)
-                Container(
-                  width: double.infinity,
-                  color: AppColors.primaryTint,
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: AppSpacing.sm),
-                  child: Text(
-                    'Menampilkan data historis dari server utk rentang ini',
-                    style: AppTypography.secondary.copyWith(color: AppColors.primaryDark),
-                  ),
                 ),
               // Kolom cari di pita dongker menyambung header (tema 2026-11-30).
               Container(
@@ -397,7 +388,7 @@ class _RiwayatListPageState extends ConsumerState<RiwayatListPage> {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => Center(child: Text('Gagal memuat riwayat: $error')),
+        error: (error, stackTrace) => Center(child: Text(pesanGagal(error, 'Gagal memuat riwayat'))),
       ),
     );
   }
@@ -526,7 +517,12 @@ class _RiwayatRow extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${_formatWaktu.format(waktu)} · $metode · ${ringkasan.jumlahItem} item',
+                      // Bagian yang tidak diketahui (mis. transaksi dari perangkat lain tanpa rincian) tidak ditampilkan.
+                      [
+                        _formatWaktu.format(waktu),
+                        if (metode != '-') metode,
+                        if (ringkasan.jumlahItem > 0) '${ringkasan.jumlahItem} item',
+                      ].join(' · '),
                       style: AppTypography.secondary.copyWith(fontSize: 12),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

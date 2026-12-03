@@ -19,6 +19,7 @@ import '../../domain/grup_tambahan.dart';
 import '../providers/produk_providers.dart';
 import '../../../../core/providers/baca_sekali.dart';
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 final _rupiah = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp', decimalDigits: 0);
 
 final grupTambahanKelolaProvider = StreamProvider<List<GrupTambahan>>((ref) {
@@ -86,7 +87,7 @@ class GrupTambahanPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Gagal memuat: $e')),
+        error: (e, _) => Center(child: Text(pesanGagal(e, 'Gagal memuat'))),
       ),
     );
   }
@@ -175,7 +176,7 @@ class GrupTambahanDetailPage extends ConsumerWidget {
 Future<String?> _token(BuildContext context, WidgetRef ref) async {
   final sesi = await ref.read(authSessionStoreProvider).muat();
   if (sesi == null && context.mounted) {
-    showAppToast(context, message: 'Device belum pairing ke backend.', variant: ToastVariant.warning);
+    showAppToast(context, message: kBelumMasuk, variant: ToastVariant.warning);
   }
   return sesi?.accessToken;
 }
@@ -246,7 +247,7 @@ Future<void> _dialogGrup(BuildContext context, WidgetRef ref, {GrupTambahan? gru
           updatedAt: now,
         ));
   } catch (e) {
-    if (context.mounted) showAppToast(context, message: 'Gagal menyimpan: $e', variant: ToastVariant.danger);
+    if (context.mounted) showAppToast(context, message: pesanGagal(e, 'Gagal menyimpan'), variant: ToastVariant.danger);
   }
 }
 
@@ -270,7 +271,7 @@ Future<void> _hapusGrup(BuildContext context, WidgetRef ref, GrupTambahan g) asy
     await ref.read(produkDaoProvider).hapusGrupLokal(g.id);
     if (context.mounted) Navigator.of(context).pop();
   } catch (e) {
-    if (context.mounted) showAppToast(context, message: 'Gagal menghapus: $e', variant: ToastVariant.danger);
+    if (context.mounted) showAppToast(context, message: pesanGagal(e, 'Gagal menghapus'), variant: ToastVariant.danger);
   }
 }
 
@@ -348,7 +349,7 @@ Future<void> _dialogOpsi(BuildContext context, WidgetRef ref, GrupTambahan g, {O
       updatedAt: now,
     ));
   } catch (e) {
-    if (context.mounted) showAppToast(context, message: 'Gagal menyimpan: $e', variant: ToastVariant.danger);
+    if (context.mounted) showAppToast(context, message: pesanGagal(e, 'Gagal menyimpan'), variant: ToastVariant.danger);
   }
 }
 
@@ -402,6 +403,6 @@ Future<void> _dialogProduk(BuildContext context, WidgetRef ref, GrupTambahan g) 
     await dao.setProdukUntukGrupLokal(g.id, hasil);
     if (context.mounted) showAppToast(context, message: 'Produk diperbarui', variant: ToastVariant.success);
   } catch (e) {
-    if (context.mounted) showAppToast(context, message: 'Gagal menyimpan: $e', variant: ToastVariant.danger);
+    if (context.mounted) showAppToast(context, message: pesanGagal(e, 'Gagal menyimpan'), variant: ToastVariant.danger);
   }
 }

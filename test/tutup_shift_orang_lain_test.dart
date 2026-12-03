@@ -75,7 +75,7 @@ void main() {
   testWidgets('kasir lain tanpa PIN Owner/Manajer tidak bisa menutup shift', (tester) async {
     await buka(tester, 'kasir-sore');
     expect(find.byKey(const Key('tutupShiftForm.peringatanPembuka')), findsOneWidget);
-    expect(find.textContaining('dibuka oleh Kasir Pagi'), findsOneWidget);
+    expect(find.textContaining('dibuka Kasir Pagi'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('tutupShiftForm.submit')));
     await tester.pumpAndSettle();

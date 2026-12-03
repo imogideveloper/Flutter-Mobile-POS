@@ -15,9 +15,8 @@ Future<void> tampilkanLogoutUsaha(BuildContext context, WidgetRef ref) async {
       key: const Key('logoutUsaha.dialog'),
       title: const Text('Keluar dari usaha?'),
       content: const Text(
-        'Perangkat ini akan dilepas dari usaha: sesi dan data lokal dihapus. '
-        'Data yang sudah tersinkron tetap aman di server. '
-        'Untuk memakai lagi, daftar atau masuk ulang dengan OTP.',
+        'Perangkat ini akan keluar dari usaha dan datanya dihapus dari perangkat. '
+        'Untuk memakai lagi, masuk ulang dengan OTP.',
       ),
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Batal')),
@@ -36,7 +35,7 @@ Future<void> tampilkanLogoutUsaha(BuildContext context, WidgetRef ref) async {
   if (hasil == HasilLogoutUsaha.belumSinkron) {
     showAppToast(
       context,
-      message: 'Masih ada transaksi yang belum terkirim ke server. Hubungkan internet lalu coba lagi.',
+      message: 'Masih ada transaksi yang belum terkirim. Sambungkan internet lalu coba lagi.',
       variant: ToastVariant.warning,
     );
     return;

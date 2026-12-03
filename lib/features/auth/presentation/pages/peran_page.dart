@@ -14,6 +14,7 @@ import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/offline_notice_banner.dart';
 import '../../domain/label_izin.dart';
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 String _pesanError(Object e) => e is BackendException ? e.message : '$e';
 
 /// Daftar peran: peran bawaan (hanya lihat) dan peran buatan toko (bisa diubah/dihapus).
@@ -43,7 +44,7 @@ class _PeranListPageState extends ConsumerState<PeranListPage> {
     try {
       final sesi = await ref.read(authSessionStoreProvider).muat();
       if (sesi == null) {
-        _error = 'Device belum pairing ke backend.';
+        _error = kBelumMasuk;
         return;
       }
       final data = await ref.read(backendApiProvider).getJson(accessToken: sesi.accessToken, path: '/roles') as List;
@@ -157,7 +158,7 @@ class _PeranFormPageState extends ConsumerState<PeranFormPage> {
     try {
       final sesi = await ref.read(authSessionStoreProvider).muat();
       if (sesi == null) {
-        _error = 'Device belum pairing ke backend.';
+        _error = kBelumMasuk;
         return;
       }
       final api = ref.read(backendApiProvider);

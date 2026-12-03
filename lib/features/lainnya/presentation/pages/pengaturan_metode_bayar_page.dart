@@ -21,6 +21,7 @@ import '../../../transaksi/presentation/providers/transaksi_providers.dart';
 import '../../../transaksi/presentation/providers/qris_providers.dart';
 import '../../../../core/struk/qris_cache.dart';
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 final _semuaMetodeBayarProvider = StreamProvider<List<MetodeBayarRow>>((ref) {
   return ref.watch(metodeBayarDaoProvider).watchSemuaMetodeBayar();
 });
@@ -50,7 +51,7 @@ class PengaturanMetodeBayarPage extends ConsumerWidget {
       unawaited(ref.read(syncRepositoryProvider).jalankan());
     } catch (e) {
       if (context.mounted) {
-        showAppToast(context, message: 'Gagal mengubah: $e', variant: ToastVariant.danger);
+        showAppToast(context, message: pesanGagal(e, 'Gagal mengubah'), variant: ToastVariant.danger);
       }
     }
   }
@@ -142,7 +143,7 @@ class PengaturanMetodeBayarPage extends ConsumerWidget {
       }
     } catch (e) {
       if (context.mounted) {
-        showAppToast(context, message: 'Gagal menyimpan: $e', variant: ToastVariant.danger);
+        showAppToast(context, message: pesanGagal(e, 'Gagal menyimpan'), variant: ToastVariant.danger);
       }
     }
   }
@@ -164,7 +165,7 @@ class PengaturanMetodeBayarPage extends ConsumerWidget {
       unawaited(ref.read(syncRepositoryProvider).jalankan());
     } catch (e) {
       if (context.mounted) {
-        showAppToast(context, message: 'Gagal mengubah: $e', variant: ToastVariant.danger);
+        showAppToast(context, message: pesanGagal(e, 'Gagal mengubah'), variant: ToastVariant.danger);
       }
     }
   }
@@ -235,7 +236,7 @@ class PengaturanMetodeBayarPage extends ConsumerWidget {
       }
     } catch (e) {
       if (context.mounted) {
-        showAppToast(context, message: 'Gagal menyimpan: $e', variant: ToastVariant.danger);
+        showAppToast(context, message: pesanGagal(e, 'Gagal menyimpan'), variant: ToastVariant.danger);
       }
     }
   }
@@ -331,7 +332,7 @@ class PengaturanMetodeBayarPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => Center(child: Text('Gagal memuat: $error')),
+        error: (error, stackTrace) => Center(child: Text(pesanGagal(error, 'Gagal memuat'))),
       ),
     );
   }
@@ -362,7 +363,7 @@ class _DialogGambarQrisState extends ConsumerState<_DialogGambarQris> {
       ref.invalidate(qrisTokoProvider);
       if (mounted) showAppToast(context, message: 'Gambar QRIS tersimpan', variant: ToastVariant.success);
     } catch (e) {
-      if (mounted) showAppToast(context, message: 'Gagal mengunggah: $e', variant: ToastVariant.danger);
+      if (mounted) showAppToast(context, message: pesanGagal(e, 'Gagal mengunggah'), variant: ToastVariant.danger);
     } finally {
       if (mounted) setState(() => _sibuk = false);
     }
@@ -378,7 +379,7 @@ class _DialogGambarQrisState extends ConsumerState<_DialogGambarQris> {
       ref.invalidate(qrisTokoProvider);
       if (mounted) showAppToast(context, message: 'Gambar QRIS dihapus', variant: ToastVariant.success);
     } catch (e) {
-      if (mounted) showAppToast(context, message: 'Gagal menghapus: $e', variant: ToastVariant.danger);
+      if (mounted) showAppToast(context, message: pesanGagal(e, 'Gagal menghapus'), variant: ToastVariant.danger);
     } finally {
       if (mounted) setState(() => _sibuk = false);
     }
@@ -397,8 +398,7 @@ class _DialogGambarQrisState extends ConsumerState<_DialogGambarQris> {
             Image.memory(qris, key: const Key('gambarQris.pratinjau'), width: 220, height: 220, fit: BoxFit.contain)
           else
             Text(
-              'Belum ada gambar. Unggah gambar QRIS usaha (PNG/JPG, maks. 1 MB) yang diberikan bank atau penyedia '
-              'QRIS Anda; kasir menampilkannya di layar bayar.',
+              'Belum ada gambar QRIS. Unggah gambar dari bank Anda (PNG atau JPG, maksimal 1 MB).',
               key: const Key('gambarQris.kosong'),
               style: AppTypography.secondary,
             ),

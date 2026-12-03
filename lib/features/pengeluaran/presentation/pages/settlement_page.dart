@@ -18,6 +18,7 @@ import '../../../transaksi/data/local/tables/metode_bayar_table.dart';
 import '../../../transaksi/presentation/providers/transaksi_providers.dart';
 
 /// Satu baris rekonsiliasi (tanggal penjualan x metode): tercatat di POS, diterima di rekening, selisih.
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 class BarisRekonsiliasi {
   const BarisRekonsiliasi({
     required this.tanggal,
@@ -79,7 +80,7 @@ class _SettlementPageState extends ConsumerState<SettlementPage> {
 
   Future<String> _token() async {
     final sesi = await ref.read(authSessionStoreProvider).muat();
-    if (sesi == null) throw const BackendException(message: 'Perangkat belum terhubung ke server');
+    if (sesi == null) throw const BackendException(message: kBelumMasuk);
     return sesi.accessToken;
   }
 
@@ -108,7 +109,7 @@ class _SettlementPageState extends ConsumerState<SettlementPage> {
       _error = e.tidakAdaKoneksi ? 'Butuh internet untuk melihat rekonsiliasi.' : e.message;
     } catch (e) {
       _baris = const [];
-      _error = 'Gagal memuat: $e';
+      _error = pesanGagal(e, 'Gagal memuat');
     } finally {
       if (mounted) setState(() => _memuat = false);
     }

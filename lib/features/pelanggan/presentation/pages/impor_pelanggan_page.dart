@@ -17,6 +17,7 @@ import '../../domain/pelanggan_csv.dart';
 
 /// Impor pelanggan via template CSV (IMOGI no. 53). Diperiksa dan disimpan di server (butuh
 /// internet), lalu data ditarik ke HP lewat sync.
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 class ImporPelangganPage extends ConsumerStatefulWidget {
   const ImporPelangganPage({super.key});
 
@@ -34,7 +35,7 @@ class _ImporPelangganPageState extends ConsumerState<ImporPelangganPage> {
     try {
       await ref.read(pembagiBerkasProvider)('template_pelanggan.csv', templatePelangganCsv());
     } catch (e) {
-      if (mounted) showAppToast(context, message: 'Gagal membagikan template: $e', variant: ToastVariant.danger);
+      if (mounted) showAppToast(context, message: pesanGagal(e, 'Gagal membagikan template'), variant: ToastVariant.danger);
     }
   }
 
@@ -54,7 +55,7 @@ class _ImporPelangganPageState extends ConsumerState<ImporPelangganPage> {
     } on FormatException catch (e) {
       setState(() => _error = e.message);
     } catch (e) {
-      setState(() => _error = 'Gagal membaca berkas: $e');
+      setState(() => _error = pesanGagal(e, 'Gagal membaca berkas'));
     }
   }
 
@@ -67,7 +68,7 @@ class _ImporPelangganPageState extends ConsumerState<ImporPelangganPage> {
     });
     try {
       final sesi = await ref.read(authSessionStoreProvider).muat();
-      if (sesi == null) throw const BackendException(message: 'Perangkat belum terhubung ke server');
+      if (sesi == null) throw const BackendException(message: kBelumMasuk);
       final hasil = await ref.read(backendApiProvider).imporPelanggan(
             accessToken: sesi.accessToken,
             baris: [for (final b in bacaan.siap) b.keJson()],
@@ -105,9 +106,7 @@ class _ImporPelangganPageState extends ConsumerState<ImporPelangganPage> {
                 Text('1. Unduh template', style: AppTypography.cardTitle),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  'Kolom: nama, no_hp, email, tanggal_lahir (yyyy-mm-dd atau dd/mm/yyyy), catatan. '
-                  'Di Excel, set kolom no_hp sebagai Teks agar angka 0 di depan tidak hilang. '
-                  'Nomor HP yang sudah terdaftar ditolak. Maksimal $maksBarisImporPelanggan pelanggan sekali impor.',
+                  'Isi nama dan no_hp (atur kolom no_hp sebagai Teks). Maksimal $maksBarisImporPelanggan pelanggan sekali impor.',
                   style: AppTypography.secondary,
                 ),
                 const SizedBox(height: AppSpacing.sm),

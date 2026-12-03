@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 
 import '../../../../core/auth/pin_hash.dart';
 import '../../../../core/database/app_database.dart';
@@ -69,7 +70,7 @@ class _PenggunaFormPageState extends ConsumerState<PenggunaFormPage> {
     try {
       final sesi = await ref.read(authSessionStoreProvider).muat();
       if (sesi == null) {
-        setState(() => _error = 'Device belum pairing ke backend.');
+        setState(() => _error = kBelumMasuk);
         return;
       }
       final api = ref.read(backendApiProvider);
@@ -78,7 +79,7 @@ class _PenggunaFormPageState extends ConsumerState<PenggunaFormPage> {
       _daftarRole = roles.cast<Map<String, dynamic>>();
       _daftarOutlet = outlets.cast<Map<String, dynamic>>();
     } catch (e) {
-      _error = 'Gagal memuat role/outlet: $e';
+      _error = pesanGagal(e, 'Gagal memuat role/outlet');
     } finally {
       if (mounted) setState(() => _memuat = false);
     }
@@ -92,7 +93,7 @@ class _PenggunaFormPageState extends ConsumerState<PenggunaFormPage> {
     }
     final sesi = await ref.read(authSessionStoreProvider).muat();
     if (sesi == null) {
-      setState(() => _error = 'Device belum pairing ke backend.');
+      setState(() => _error = kBelumMasuk);
       return;
     }
     setState(() {
@@ -144,7 +145,7 @@ class _PenggunaFormPageState extends ConsumerState<PenggunaFormPage> {
 
       if (mounted) context.pop();
     } catch (e) {
-      setState(() => _error = 'Gagal menyimpan: $e');
+      setState(() => _error = pesanGagal(e, 'Gagal menyimpan'));
     } finally {
       if (mounted) setState(() => _menyimpan = false);
     }
@@ -194,7 +195,7 @@ class _PenggunaFormPageState extends ConsumerState<PenggunaFormPage> {
       }
     } catch (e) {
       if (mounted) {
-        showAppToast(context, message: 'Gagal reset PIN: $e', variant: ToastVariant.danger);
+        showAppToast(context, message: pesanGagal(e, 'Gagal reset PIN'), variant: ToastVariant.danger);
       }
     }
   }
@@ -227,7 +228,7 @@ class _PenggunaFormPageState extends ConsumerState<PenggunaFormPage> {
           );
       if (mounted) context.pop();
     } catch (e) {
-      setState(() => _error = 'Gagal menghapus: $e');
+      setState(() => _error = pesanGagal(e, 'Gagal menghapus'));
     } finally {
       if (mounted) setState(() => _menghapus = false);
     }

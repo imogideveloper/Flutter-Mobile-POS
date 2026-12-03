@@ -19,6 +19,7 @@ import '../../data/local/stok_dao.dart';
 import '../../domain/kedaluwarsa.dart';
 import '../providers/stok_providers.dart';
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 final _formatTanggal = DateFormat('d MMM yyyy', 'id_ID');
 final _formatQty = NumberFormat.decimalPattern('id_ID');
 
@@ -49,7 +50,7 @@ class KedaluwarsaPage extends ConsumerWidget {
       ),
       body: batch.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Gagal memuat: $e')),
+        error: (e, _) => Center(child: Text(pesanGagal(e, 'Gagal memuat'))),
         data: (items) {
           if (items.isEmpty) {
             return const EmptyState(
@@ -121,7 +122,7 @@ class KedaluwarsaPage extends ConsumerWidget {
       unawaited(ref.read(syncRepositoryProvider).jalankan());
       if (context.mounted) showAppToast(context, message: 'Batch dicatat', variant: ToastVariant.success);
     } catch (e) {
-      if (context.mounted) showAppToast(context, message: 'Gagal mencatat batch: $e', variant: ToastVariant.danger);
+      if (context.mounted) showAppToast(context, message: pesanGagal(e, 'Gagal mencatat batch'), variant: ToastVariant.danger);
     }
   }
 }
@@ -210,7 +211,7 @@ class _BarisBatch extends ConsumerWidget {
       await ref.read(backendApiProvider).hapusBatchStok(accessToken: sesi.accessToken, batchId: item.batch.id);
       unawaited(ref.read(syncRepositoryProvider).jalankan());
     } catch (e) {
-      if (context.mounted) showAppToast(context, message: 'Gagal menghapus: $e', variant: ToastVariant.danger);
+      if (context.mounted) showAppToast(context, message: pesanGagal(e, 'Gagal menghapus'), variant: ToastVariant.danger);
     }
   }
 }

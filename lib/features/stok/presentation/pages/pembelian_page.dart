@@ -24,6 +24,7 @@ import '../../../produk/presentation/providers/produk_providers.dart';
 /// Pembelian ke pemasok dan hutang pemasok (IMOGI no. 71, versi sederhana untuk UMKM): catat pembelian, terima barang
 /// (stok bertambah dan HPP ikut harga beli terakhir, dihitung server), lalu tandai lunas. Pembelian yang sudah diterima
 /// tetapi belum lunas adalah utang ke pemasok. Butuh internet.
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 final _uang = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp', decimalDigits: 0);
 final _tanggal = DateFormat('d MMM yyyy', 'id_ID');
 
@@ -90,7 +91,7 @@ class DataPembelian {
 
 Future<String> _token(Ref ref) async {
   final sesi = await ref.read(authSessionStoreProvider).muat();
-  if (sesi == null) throw const BackendException(message: 'Perangkat belum terhubung ke server');
+  if (sesi == null) throw const BackendException(message: kBelumMasuk);
   return sesi.accessToken;
 }
 
@@ -115,7 +116,7 @@ class PembelianPage extends ConsumerWidget {
   Future<void> _aksi(BuildContext context, WidgetRef ref, String path, String berhasil) async {
     try {
       final sesi = await ref.read(authSessionStoreProvider).muat();
-      if (sesi == null) throw const BackendException(message: 'Perangkat belum terhubung ke server');
+      if (sesi == null) throw const BackendException(message: kBelumMasuk);
       await ref.read(backendApiProvider).postJson(accessToken: sesi.accessToken, path: path);
       ref.invalidate(dataPembelianProvider);
       // Stok dan HPP baru dari server ikut turun ke HP.
@@ -194,7 +195,7 @@ class PembelianPage extends ConsumerWidget {
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.xl),
             child: Text(
-              e is BackendException && e.tidakAdaKoneksi ? 'Butuh internet untuk memuat pembelian.' : 'Gagal memuat: $e',
+              e is BackendException && e.tidakAdaKoneksi ? 'Butuh internet untuk memuat pembelian.' : pesanGagal(e, 'Gagal memuat'),
               textAlign: TextAlign.center,
             ),
           ),
@@ -285,7 +286,7 @@ class _PembelianFormPageState extends ConsumerState<PembelianFormPage> {
 
   Future<String> _token() async {
     final sesi = await ref.read(authSessionStoreProvider).muat();
-    if (sesi == null) throw const BackendException(message: 'Perangkat belum terhubung ke server');
+    if (sesi == null) throw const BackendException(message: kBelumMasuk);
     return sesi.accessToken;
   }
 

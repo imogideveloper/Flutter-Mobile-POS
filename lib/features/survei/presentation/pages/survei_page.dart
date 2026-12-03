@@ -14,6 +14,7 @@ import '../../../../core/widgets/empty_state.dart';
 /// Survei pelanggan (IMOGI no. 59). Butuh internet: survei dan jawabannya disimpan di server.
 /// Pemilik membuat survei (pertanyaan rating 1-5, pilihan, atau teks), kasir mengisikan jawaban pelanggan,
 /// pemilik melihat hasilnya.
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 class PertanyaanSurveiBaru {
   PertanyaanSurveiBaru({this.teks = '', this.tipe = 'rating', this.opsi = '', this.wajib = false});
 
@@ -49,7 +50,7 @@ Future<dynamic> _panggil(
   Future<dynamic> Function(String token) aksi,
 ) async {
   final sesi = await ref.read(authSessionStoreProvider).muat();
-  if (sesi == null) throw const BackendException(message: 'Perangkat belum terhubung ke server');
+  if (sesi == null) throw const BackendException(message: kBelumMasuk);
   return aksi(sesi.accessToken);
 }
 
@@ -60,7 +61,7 @@ String _pesanError(Object e) {
 
 final _surveiProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final sesi = await ref.read(authSessionStoreProvider).muat();
-  if (sesi == null) throw const BackendException(message: 'Perangkat belum terhubung ke server');
+  if (sesi == null) throw const BackendException(message: kBelumMasuk);
   final json = await ref.read(backendApiProvider).getJson(accessToken: sesi.accessToken, path: '/survei');
   return [for (final s in json as List) Map<String, dynamic>.from(s as Map)];
 });

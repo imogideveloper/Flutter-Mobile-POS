@@ -11,6 +11,7 @@ import '../../domain/pengeluaran.dart' show labelKategoriPengeluaran;
 
 /// Bagan akun standar (IMOGI no. 80, tahap 1; keputusan lead MoM 2026-11-25). Hanya baca: daftar akun tetap dari
 /// server dan akun yang dipakai tiap kategori pengeluaran. Jurnal umum dan buku besar belum ada.
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 class AkunCoa {
   const AkunCoa({required this.kode, required this.nama, required this.kelompok});
 
@@ -51,7 +52,7 @@ const labelKelompokAkun = <String, String>{
 
 final baganAkunProvider = FutureProvider.autoDispose<BaganAkun>((ref) async {
   final sesi = await ref.read(authSessionStoreProvider).muat();
-  if (sesi == null) throw const BackendException(message: 'Perangkat belum terhubung ke server');
+  if (sesi == null) throw const BackendException(message: kBelumMasuk);
   final json = await ref.read(backendApiProvider).getJson(accessToken: sesi.accessToken, path: '/akuntansi/coa');
   return BaganAkun.fromJson(json as Map<String, dynamic>);
 });
@@ -73,7 +74,7 @@ class BaganAkunPage extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  e is BackendException && e.tidakAdaKoneksi ? 'Butuh internet untuk memuat bagan akun.' : 'Gagal memuat: $e',
+                  e is BackendException && e.tidakAdaKoneksi ? 'Butuh internet untuk memuat bagan akun.' : pesanGagal(e, 'Gagal memuat'),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: AppSpacing.md),
@@ -88,9 +89,7 @@ class BaganAkunPage extends ConsumerWidget {
             padding: const EdgeInsets.all(AppSpacing.xl),
             children: [
               Text(
-                'Bagan akun standar untuk usaha makanan dan minuman. Beban seperti sewa dan listrik dicatat lewat '
-                'Pengeluaran dan otomatis masuk ke akun di bawah. Daftar akun tetap (sama untuk semua usaha) dan '
-                'dipakai di Laporan keuangan serta ekspor akuntansi.',
+                'Daftar akun standar untuk usaha makanan dan minuman.',
                 style: AppTypography.secondary,
               ),
               const SizedBox(height: AppSpacing.lg),

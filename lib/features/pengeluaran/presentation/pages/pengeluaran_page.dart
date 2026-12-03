@@ -19,6 +19,7 @@ import '../../domain/pengeluaran.dart';
 
 /// Pengeluaran & biaya operasional (IMOGI no. 67). Pencatatan langsung ke server (butuh internet),
 /// belum offline. Hanya role dengan izin laporan.lihat (Owner/Manajer) yang bisa membukanya.
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 class PengeluaranPage extends ConsumerStatefulWidget {
   const PengeluaranPage({super.key});
 
@@ -47,7 +48,7 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
     });
     try {
       final sesi = await _sesi();
-      if (sesi == null) throw const BackendException(message: 'Perangkat belum terhubung ke server');
+      if (sesi == null) throw const BackendException(message: kBelumMasuk);
       final (dari, sampai) = _rentang.tanggal(DateTime.now());
       final json = await ref.read(backendApiProvider).daftarPengeluaran(
             accessToken: sesi.accessToken,
@@ -58,7 +59,7 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
     } on BackendException catch (e) {
       _error = e.tidakAdaKoneksi ? 'Butuh internet untuk melihat pengeluaran.' : e.message;
     } catch (e) {
-      _error = 'Gagal memuat: $e';
+      _error = pesanGagal(e, 'Gagal memuat');
     } finally {
       if (mounted) setState(() => _memuat = false);
     }
@@ -256,7 +257,7 @@ class _FormPengeluaranState extends ConsumerState<_FormPengeluaran> {
     });
     try {
       final sesi = await ref.read(authSessionStoreProvider).muat();
-      if (sesi == null) throw const BackendException(message: 'Perangkat belum terhubung ke server');
+      if (sesi == null) throw const BackendException(message: kBelumMasuk);
       if (_mengubah) {
         await ref.read(backendApiProvider).patchJson(
           accessToken: sesi.accessToken,

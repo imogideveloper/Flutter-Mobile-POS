@@ -79,13 +79,24 @@ abstract final class AppTheme {
         // langsung Row tanpa Expanded). Untuk tombol CTA penuh-lebar ala
         // mockup, bungkus dengan SizedBox(width: double.infinity) di
         // pemanggil (lihat AppPrimaryButton), jangan lewat theme global.
+        // Tombol aksi utama berwarna emas di semua layar (rancangan ulang 2026-12-02): satu aturan, bukan per
+        // layar. Sebelumnya banyak tombol (Tutup buku, Ekspor, Absen masuk, Simpan) masih dongker.
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: AppColors.surface,
+          backgroundColor: AppColors.accentGold,
+          foregroundColor: AppColors.onAccentGold,
+          disabledBackgroundColor: AppColors.borderStrong,
           minimumSize: const Size(64, 52),
-          textStyle: AppTypography.bodyEmphasis.copyWith(color: AppColors.surface, fontSize: 16),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
+          textStyle: AppTypography.bodyEmphasis.copyWith(color: AppColors.onAccentGold, fontSize: 16),
+          shape: const StadiumBorder(),
         ),
+      ),
+      // Tab di app bar dongker: label putih, tab aktif bergaris emas (dulu hampir tak terbaca di Jadwal & cuti).
+      tabBarTheme: TabBarThemeData(
+        labelColor: AppColors.surface,
+        unselectedLabelColor: AppColors.onPrimaryMuted,
+        indicatorColor: AppColors.accentGold,
+        dividerColor: Colors.transparent,
+        labelStyle: AppTypography.bodyEmphasis,
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(

@@ -141,7 +141,7 @@ class RincianItemOutput {
   final String? varianId;
   final num qty;
   final int hargaSatuan; // snapshot per-unit final - SEBELUM promo-produk
-  final int diskon; // hasil promo cakupan 'produk' utk baris ini
+  final int diskon; // hasil promo cakupan 'produk' untuk baris ini
   final int subtotal; // bulatkan(qty*hargaSatuan) - diskon
 }
 

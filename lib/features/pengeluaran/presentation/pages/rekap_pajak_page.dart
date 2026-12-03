@@ -13,6 +13,7 @@ import '../../domain/laba_rugi.dart' show isoDenganOffset;
 import '../../domain/pengeluaran.dart';
 import '../../domain/rekap_pajak.dart';
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 enum _Tab { pajak, pph }
 
 /// Rekap pajak (IMOGI no. 73 PPN/PB1 dan no. 70 PPh Final UMKM). Dihitung server dari transaksi
@@ -45,7 +46,7 @@ class _RekapPajakPageState extends ConsumerState<RekapPajakPage> {
     });
     try {
       final sesi = await ref.read(authSessionStoreProvider).muat();
-      if (sesi == null) throw const BackendException(message: 'Perangkat belum terhubung ke server');
+      if (sesi == null) throw const BackendException(message: kBelumMasuk);
       final (dari, sampai) = _rentang.tanggal(DateTime.now());
       final api = ref.read(backendApiProvider);
       final awal = isoDenganOffset(dari);
@@ -62,7 +63,7 @@ class _RekapPajakPageState extends ConsumerState<RekapPajakPage> {
           ? 'Butuh internet untuk melihat laporan.'
           : (e.statusCode == 403 ? 'Fitur ini belum tersedia di paket Anda atau peran Anda tidak berizin.' : e.message);
     } catch (e) {
-      _error = 'Gagal memuat: $e';
+      _error = pesanGagal(e, 'Gagal memuat');
     } finally {
       if (mounted) setState(() => _memuat = false);
     }
@@ -131,26 +132,13 @@ class _RekapPajakPageState extends ConsumerState<RekapPajakPage> {
           label: 'Pajak dipungut',
           nilai: _rp(r.totalPajak),
           nilaiKey: const Key('rekapPajak.totalPajak'),
-          keterangan: '${r.jumlahTransaksi} transaksi',
+          // Service charge bukan pajak (AT1, 2026-12-01): angkanya terpisah, di keterangan pita.
+          keterangan: 'Service charge ${_rp(r.totalService)} · ${r.jumlahTransaksi} transaksi',
         ),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.xl),
             children: [
-              // Service charge = titipan untuk karyawan, bukan pajak (AT1, 2026-12-01): ditampilkan terpisah.
-              AppCard(
-                child: Row(
-                  children: [
-                    Expanded(child: Text('Service dipungut (titipan karyawan)', style: AppTypography.secondary)),
-                    Text(
-                      _rp(r.totalService),
-                      key: const Key('rekapPajak.totalService'),
-                      style: AppTypography.bodyEmphasis,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
               if (r.baris.isEmpty)
                 Text('Belum ada pajak atau service dipungut pada rentang ini.', style: AppTypography.secondary)
               else
@@ -226,8 +214,7 @@ class _RekapPajakPageState extends ConsumerState<RekapPajakPage> {
               ],
               const SizedBox(height: AppSpacing.md),
               Text(
-                'Perkiraan sederhana: tarif x peredaran bruto (penjualan sebelum pajak). Ambang peredaran yang '
-                'dibebaskan dan status wajib pajak belum dihitung. Konsultasikan dengan konsultan pajak.',
+                'Perkiraan sederhana, bukan perhitungan pajak resmi.',
                 key: const Key('rekapPajak.catatan'),
                 style: AppTypography.secondary,
               ),

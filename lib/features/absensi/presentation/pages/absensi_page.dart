@@ -9,6 +9,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/pita_header.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../pengeluaran/domain/pengeluaran.dart' show RentangPengeluaran, RentangPengeluaranX, tanggalApi;
 import '../../domain/absensi_data.dart';
@@ -16,6 +17,7 @@ import '../../domain/absensi_data.dart';
 /// Absensi karyawan (IMOGI no. 62): absen masuk/keluar diri sendiri dan rekap jam kerja.
 /// Langsung ke server (butuh internet). Pemilik/manajer melihat rekap semua karyawan; peran lain
 /// hanya melihat absensinya sendiri (dibatasi server).
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 class AbsensiPage extends ConsumerStatefulWidget {
   const AbsensiPage({super.key});
 
@@ -39,7 +41,7 @@ class _AbsensiPageState extends ConsumerState<AbsensiPage> {
 
   Future<SesiBackend> _sesi() async {
     final sesi = await ref.read(authSessionStoreProvider).muat();
-    if (sesi == null) throw const BackendException(message: 'Perangkat belum terhubung ke server');
+    if (sesi == null) throw const BackendException(message: kBelumMasuk);
     return sesi;
   }
 
@@ -70,7 +72,7 @@ class _AbsensiPageState extends ConsumerState<AbsensiPage> {
     } on BackendException catch (e) {
       _error = _pesan(e);
     } catch (e) {
-      _error = 'Gagal memuat: $e';
+      _error = pesanGagal(e, 'Gagal memuat');
     } finally {
       if (mounted) setState(() => _memuat = false);
     }
@@ -122,7 +124,22 @@ class _AbsensiPageState extends ConsumerState<AbsensiPage> {
                     ),
                   ),
                 )
-              : _isi(),
+              // Pilihan rentang berupa pil emas di pita dongker (rancangan ulang 2026-12-02), sama dengan layar lain.
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    PilihanPita(
+                      label: [for (final r in RentangPengeluaran.values) r.label],
+                      keys: [for (final r in RentangPengeluaran.values) Key('absensi.rentang.${r.name}')],
+                      terpilih: RentangPengeluaran.values.indexOf(_rentang),
+                      onPilih: (i) {
+                        setState(() => _rentang = RentangPengeluaran.values[i]);
+                        _muat();
+                      },
+                    ),
+                    Expanded(child: _isi()),
+                  ],
+                ),
     );
   }
 
@@ -148,7 +165,7 @@ class _AbsensiPageState extends ConsumerState<AbsensiPage> {
                 child: FilledButton(
                   key: const Key('absensi.tombol'),
                   onPressed: _sibuk ? null : _ubahStatus,
-                  style: aktif == null ? null : FilledButton.styleFrom(backgroundColor: AppColors.dangerText),
+                  style: aktif == null ? null : FilledButton.styleFrom(backgroundColor: AppColors.dangerText, foregroundColor: Colors.white),
                   child: Text(_sibuk ? 'Memproses...' : (aktif == null ? 'Absen masuk' : 'Absen keluar')),
                 ),
               ),
@@ -156,22 +173,6 @@ class _AbsensiPageState extends ConsumerState<AbsensiPage> {
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
-        Wrap(
-          spacing: AppSpacing.sm,
-          children: [
-            for (final r in RentangPengeluaran.values)
-              ChoiceChip(
-                key: Key('absensi.rentang.${r.name}'),
-                label: Text(r.label),
-                selected: _rentang == r,
-                onSelected: (_) {
-                  setState(() => _rentang = r);
-                  _muat();
-                },
-              ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.md),
         if (daftar == null || daftar.item.isEmpty)
           Text('Belum ada absensi pada rentang ini.', style: AppTypography.secondary)
         else ...[

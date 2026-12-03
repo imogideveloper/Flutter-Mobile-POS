@@ -32,6 +32,7 @@ import '../providers/harga_keranjang_provider.dart';
 import '../providers/transaksi_providers.dart';
 import 'refund_page.dart';
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 final _formatRupiah = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp', decimalDigits: 0);
 final _formatWaktu = DateFormat('HH.mm, dd/MM/yyyy');
 
@@ -273,16 +274,16 @@ class _TransaksiDetailPageState extends ConsumerState<TransaksiDetailPage> {
     final sinkron = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Transaksi belum tersinkron'),
+        title: const Text('Transaksi belum terkirim'),
         content: const Text(
-          'Refund butuh transaksi ini sudah ada di server. Sinkronkan dulu, lalu refund bisa dilanjutkan.',
+          'Kirim transaksi ini dulu agar bisa direfund.',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Batal')),
           FilledButton(
             key: const Key('transaksiDetail.sinkronDulu'),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Sinkronkan sekarang'),
+            child: const Text('Kirim sekarang'),
           ),
         ],
       ),
@@ -295,7 +296,7 @@ class _TransaksiDetailPageState extends ConsumerState<TransaksiDetailPage> {
       if (mounted) {
         showAppToast(
           context,
-          message: e.tidakAdaKoneksi ? 'Tidak ada koneksi internet. Coba lagi saat online.' : 'Sync gagal: ${e.message}',
+          message: e.tidakAdaKoneksi ? 'Tidak ada koneksi internet. Coba lagi saat online.' : 'Gagal mengirim: ${e.message}',
           variant: ToastVariant.danger,
         );
       }
@@ -306,7 +307,7 @@ class _TransaksiDetailPageState extends ConsumerState<TransaksiDetailPage> {
     if (mounted) {
       showAppToast(
         context,
-        message: 'Transaksi ini belum diterima server (mungkin ditolak). Cek menu Lainnya untuk jumlah yang menunggu sync.',
+        message: 'Transaksi belum terkirim. Coba lagi setelah tersambung ke internet.',
         variant: ToastVariant.warning,
       );
     }
@@ -370,9 +371,16 @@ class _TransaksiDetailPageState extends ConsumerState<TransaksiDetailPage> {
                   : detail.status == TransaksiStatus.refundSebagian
                       ? const LencanaPita('Refund sebagian', emas: false)
                       : const LencanaPita('Selesai');
-          final keterangan =
-              '${_formatWaktu.format(waktu)} · ${labelMetodeBayar(detail.metodeBayarId, jumlahPembayaran: detail.jumlahPembayaran, nama: namaMetode)}'
-              '${detail.namaPelanggan != null ? ' · ${detail.namaPelanggan}' : ''}';
+          final metode = labelMetodeBayar(
+            detail.metodeBayarId,
+            jumlahPembayaran: detail.jumlahPembayaran,
+            nama: namaMetode,
+          );
+          final keterangan = [
+            _formatWaktu.format(waktu),
+            if (metode != '-') metode,
+            if (detail.namaPelanggan != null) detail.namaPelanggan!,
+          ].join(' · ');
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -460,7 +468,7 @@ class _TransaksiDetailPageState extends ConsumerState<TransaksiDetailPage> {
                   Padding(
                     padding: const EdgeInsets.only(top: AppSpacing.sm),
                     child: Text(
-                      'Transaksi ini dicatat di HP lain atau sebelum Anda masuk ulang, jadi hanya bisa dilihat dan dicetak ulang dari sini.',
+                      'Dicatat di perangkat lain. Hanya bisa dilihat dan dicetak ulang.',
                       key: const ValueKey('transaksiDetail.dariServer'),
                       style: AppTypography.secondary,
                     ),
@@ -501,7 +509,7 @@ class _TransaksiDetailPageState extends ConsumerState<TransaksiDetailPage> {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => Center(child: Text('Gagal memuat transaksi: $error')),
+        error: (error, stackTrace) => Center(child: Text(pesanGagal(error, 'Gagal memuat transaksi'))),
       ),
     );
   }

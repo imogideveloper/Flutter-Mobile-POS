@@ -221,9 +221,7 @@ class _BayarQrisPageState extends ConsumerState<BayarQrisPage> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          'Gambar QRIS usaha belum diunggah. Unggah di Lainnya > Pengaturan metode bayar '
-                          '(ikon gambar pada metode QRIS), atau tunjukkan QRIS usaha dari sumber lain, '
-                          'lalu cek dana masuk seperti biasa.',
+                          'Gambar QRIS belum diunggah. Unggah di Lainnya > Metode pembayaran.',
                           textAlign: TextAlign.center,
                           style: AppTypography.secondary.copyWith(color: AppColors.warningTextStrong),
                         ),
@@ -267,9 +265,7 @@ class _BayarQrisPageState extends ConsumerState<BayarQrisPage> {
               ),
               const SizedBox(height: AppSpacing.md),
               Text(
-                'QRIS usaha bersifat statis (sama untuk semua transaksi) dan belum terhubung '
-                'payment gateway. Buka aplikasi bank/e-wallet usaha Anda sendiri untuk '
-                'memastikan dana sudah masuk sebelum lanjut.',
+                'Cek di aplikasi bank atau e-wallet Anda bahwa dana sudah masuk.',
                 textAlign: TextAlign.center,
                 style: AppTypography.secondary,
               ),

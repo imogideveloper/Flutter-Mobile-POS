@@ -23,6 +23,7 @@ import '../../../transaksi/presentation/providers/transaksi_providers.dart';
 import '../providers/pelanggan_providers.dart';
 import '../providers/piutang_providers.dart';
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 final _formatRupiah = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp', decimalDigits: 0);
 final _formatTanggal = DateFormat('dd/MM/yyyy');
 const _payloadKonfirmasiManual =
@@ -142,7 +143,7 @@ class _PelunasanPageState extends ConsumerState<PelunasanPage> {
         context: context,
         builder: (context) => AlertDialog(
           title: const Text('Pembayaran tercatat'),
-          content: Text('Pembayaran ${_formatRupiah.format(jumlah)} utk ${dipilih.nomorStruk} tersimpan.'),
+          content: Text('Pembayaran ${_formatRupiah.format(jumlah)} untuk ${dipilih.nomorStruk} tersimpan.'),
           actions: [
             TextButton(
               onPressed: () => _cetakBukti(
@@ -294,7 +295,7 @@ class _PelunasanPageState extends ConsumerState<PelunasanPage> {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => Center(child: Text('Gagal memuat transaksi: $error')),
+        error: (error, stackTrace) => Center(child: Text(pesanGagal(error, 'Gagal memuat transaksi'))),
       ),
     );
   }

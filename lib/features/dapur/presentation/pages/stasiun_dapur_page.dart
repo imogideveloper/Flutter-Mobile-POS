@@ -18,6 +18,7 @@ import '../../../produk/presentation/providers/produk_providers.dart';
 
 /// Stasiun dapur (IMOGI no. 35): mis. "Bar" dan "Dapur". Tiap kategori bisa ditautkan ke satu stasiun
 /// (di form kategori) sehingga satu pesanan mencetak satu tiket per stasiun. Perlu koneksi untuk mengubah.
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 class StasiunDapurPage extends ConsumerWidget {
   const StasiunDapurPage({super.key});
 
@@ -35,13 +36,13 @@ class StasiunDapurPage extends ConsumerWidget {
       ),
       body: stasiun.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Gagal memuat: $e')),
+        error: (e, _) => Center(child: Text(pesanGagal(e, 'Gagal memuat'))),
         data: (items) {
           if (items.isEmpty) {
             return const EmptyState(
               icon: Icons.soup_kitchen_outlined,
               message:
-                  'Belum ada stasiun. Tambahkan mis. "Bar" dan "Dapur", lalu pilih stasiun di tiap kategori.',
+                  'Belum ada stasiun. Tambahkan, misalnya Bar atau Dapur.',
             );
           }
           return ListView(
@@ -145,7 +146,7 @@ class StasiunDapurPage extends ConsumerWidget {
       if (context.mounted)
         showAppToast(
           context,
-          message: 'Gagal menyimpan: $e',
+          message: pesanGagal(e, 'Gagal menyimpan'),
           variant: ToastVariant.danger,
         );
     }
@@ -203,7 +204,7 @@ class StasiunDapurPage extends ConsumerWidget {
       if (context.mounted)
         showAppToast(
           context,
-          message: 'Gagal menghapus: $e',
+          message: pesanGagal(e, 'Gagal menghapus'),
           variant: ToastVariant.danger,
         );
     }

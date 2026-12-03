@@ -18,6 +18,7 @@ import '../providers/pelanggan_providers.dart';
 /// Tahap 5 C.3 - "edit dan hapus, termasuk batas kasbon, level member".
 /// Sama pola dgn PajakFormPage: SELALU online (Prinsip 1), tulis langsung
 /// ke backend lalu cache lokal diperbarui.
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 class PelangganFormPage extends ConsumerStatefulWidget {
   const PelangganFormPage({super.key, this.pelangganEdit});
 
@@ -72,7 +73,7 @@ class _PelangganFormPageState extends ConsumerState<PelangganFormPage> {
     if (!_formKey.currentState!.validate()) return;
     final sesi = await ref.read(authSessionStoreProvider).muat();
     if (sesi == null) {
-      setState(() => _errorServer = 'Device belum pairing ke backend.');
+      setState(() => _errorServer = kBelumMasuk);
       return;
     }
 
@@ -128,7 +129,7 @@ class _PelangganFormPageState extends ConsumerState<PelangganFormPage> {
 
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
-      setState(() => _errorServer = 'Gagal menyimpan: $e');
+      setState(() => _errorServer = pesanGagal(e, 'Gagal menyimpan'));
     } finally {
       if (mounted) setState(() => _menyimpan = false);
     }
@@ -160,7 +161,7 @@ class _PelangganFormPageState extends ConsumerState<PelangganFormPage> {
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (mounted) {
-        showAppToast(context, message: 'Gagal menghapus: $e', variant: ToastVariant.danger);
+        showAppToast(context, message: pesanGagal(e, 'Gagal menghapus'), variant: ToastVariant.danger);
       }
     } finally {
       if (mounted) setState(() => _menghapus = false);
@@ -345,7 +346,7 @@ class _RiwayatPoinPageState extends ConsumerState<RiwayatPoinPage> {
     try {
       final sesi = await ref.read(authSessionStoreProvider).muat();
       if (sesi == null) {
-        setState(() => _error = 'Device belum pairing ke backend.');
+        setState(() => _error = kBelumMasuk);
         return;
       }
       final hasil = await ref.read(backendApiProvider).getJson(
@@ -354,7 +355,7 @@ class _RiwayatPoinPageState extends ConsumerState<RiwayatPoinPage> {
           );
       _riwayat = (hasil as List).cast<Map<String, dynamic>>();
     } catch (e) {
-      _error = 'Gagal memuat riwayat: $e';
+      _error = pesanGagal(e, 'Gagal memuat riwayat');
     } finally {
       if (mounted) setState(() => _memuat = false);
     }

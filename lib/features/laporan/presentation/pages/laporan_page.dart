@@ -20,6 +20,7 @@ import '../../data/laporan_repository.dart';
 import '../../domain/ringkasan_laporan.dart';
 import '../providers/laporan_providers.dart';
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 final _formatRupiah = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp', decimalDigits: 0);
 
 // Nuansa dongker (tema 2026-11-30), dari paling gelap ke paling terang.
@@ -57,9 +58,8 @@ class LaporanPage extends ConsumerWidget {
         builder: (context) => AlertDialog(
           title: const Text('Rentang melebihi batas paket'),
           content: Text(
-            'Paket kamu cuma bisa lihat laporan $batasHari hari ke belakang. '
-            'Rentang yang dipilih ($jumlahHari hari) melebihi itu - upgrade paket '
-            'utk lihat laporan rentang lebih jauh.',
+            'Paket Anda hanya bisa melihat laporan $batasHari hari ke belakang. '
+            'Rentang yang dipilih ($jumlahHari hari) melebihi batas itu.',
           ),
           actions: [
             TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Oke')),
@@ -97,7 +97,7 @@ class LaporanPage extends ConsumerWidget {
             child: ringkasanAsync.when(
               data: (ringkasan) => _IsiLaporan(ringkasan: ringkasan, periode: periode, namaMetode: ref.watch(namaMetodeBayarProvider).value ?? const <String, String>{}),
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, stackTrace) => Center(child: Text('Gagal memuat laporan: $error')),
+              error: (error, stackTrace) => Center(child: Text(pesanGagal(error, 'Gagal memuat laporan'))),
             ),
           ),
         ],
@@ -194,15 +194,6 @@ class _IsiLaporan extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-          if (ringkasan.dariServer) ...[
-            Text(
-              key: const Key('laporan.dariServer'),
-              'Data periode ini diambil dari server karena HP ini belum menyimpan transaksi lama. '
-              'Transaksi yang belum tersinkron dari HP lain belum ikut.',
-              style: AppTypography.secondary,
-            ),
-            const SizedBox(height: AppSpacing.md),
-          ],
           if (ringkasan.penjualanHarian.length >= 2)
             FiturTerkunci(
               kode: 'tren_penjualan',
@@ -288,7 +279,7 @@ class _IsiLaporan extends StatelessWidget {
                 style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: -0.3),
               ),
               const Text(
-                'Tanpa pajak dan service, setelah diskon dan refund',
+                'Setelah diskon dan refund',
                 style: TextStyle(color: AppColors.onPrimaryMuted, fontSize: 11),
               ),
               if (persen != null) ...[
@@ -349,7 +340,7 @@ class _IsiLaporan extends StatelessWidget {
                     ],
                     _barisUang('Penjualan bersih', ringkasan.penjualanBersih, tebal: ringkasan.diskon != 0),
                     if (ringkasan.serviceCharge != 0)
-                      _barisUang('Service charge (untuk karyawan)', ringkasan.serviceCharge,
+                      _barisUang('Service charge', ringkasan.serviceCharge,
                           key: const Key('laporan.serviceCharge')),
                     _barisUang('Pajak', ringkasan.pajak, key: const Key('laporan.pajakService')),
                     const Divider(height: AppSpacing.lg),
@@ -797,7 +788,7 @@ class _KartuTrenItem extends StatelessWidget {
         children: [
           Text(judul, style: AppTypography.bodyEmphasis),
           const SizedBox(height: 2),
-          Text('Dibanding periode sebelumnya yang sama panjang.', style: AppTypography.secondary),
+          Text('Dibanding periode sebelumnya.', style: AppTypography.secondary),
           const SizedBox(height: AppSpacing.sm),
           for (final t in data)
             Padding(

@@ -23,6 +23,8 @@ import '../../../../core/widgets/app_toast.dart';
 import '../../../admin/presentation/providers/admin_providers.dart';
 import '../providers/auth_providers.dart';
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
+import 'package:apps_pos/core/utils/mode_pengembang.dart';
 const _panjangOtp = 6;
 const _detikKirimUlang = 60;
 
@@ -148,6 +150,7 @@ class _OtpLoginPageState extends ConsumerState<OtpLoginPage> {
   /// Mode masuk: isian yang memuat huruf atau '@' bukan nomor HP, berarti akun Administrator
   /// (email atau nama pengguna + kata sandi). Pemilik usaha selalu memakai nomor HP + OTP.
   bool get _identitasAdmin =>
+      kModePengembang && // mode Administrator tidak ada di build rilis
       !widget.aturPinBaru &&
       _mode == _Mode.masuk &&
       RegExp(r'[A-Za-z@]').hasMatch(_nomorController.text);
@@ -179,7 +182,7 @@ class _OtpLoginPageState extends ConsumerState<OtpLoginPage> {
       if (mounted)
         showAppToast(
           context,
-          message: 'Gagal masuk: $e',
+          message: pesanGagal(e, 'Gagal masuk'),
           variant: ToastVariant.danger,
         );
     } finally {
@@ -369,7 +372,7 @@ class _OtpLoginPageState extends ConsumerState<OtpLoginPage> {
       if (mounted) {
         showAppToast(
           context,
-          message: 'Gagal menyimpan sesi lokal: $e',
+          message: pesanGagal(e, 'Gagal menyimpan data masuk'),
           variant: ToastVariant.danger,
         );
       }
@@ -428,7 +431,7 @@ class _OtpLoginPageState extends ConsumerState<OtpLoginPage> {
                   if (!tahapOtp && _mode == _Mode.daftar) ...[
                     const SizedBox(height: AppSpacing.sm),
                     Text(
-                      'Gratis untuk mulai. Isi data toko kamu, lalu verifikasi nomor HP.',
+                      'Isi data usaha Anda, lalu verifikasi nomor HP.',
                       style: AppTypography.secondary.copyWith(fontSize: 14),
                     ),
                   ],
@@ -535,8 +538,8 @@ class _OtpLoginPageState extends ConsumerState<OtpLoginPage> {
                     Padding(
                       padding: const EdgeInsets.only(top: AppSpacing.xs),
                       child: Text(
-                        'Perangkat baru dipasangkan oleh pemilik lewat kode OTP. '
-                        'Karyawan masuk dengan PIN setelah perangkat dipasangkan.',
+                        'Pemilik masuk dengan kode OTP. '
+                        'Karyawan masuk dengan PIN.',
                         key: const Key('otpLogin.petunjukKaryawan'),
                         textAlign: TextAlign.center,
                         style: AppTypography.secondary,

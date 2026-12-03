@@ -111,7 +111,7 @@ void main() {
     final api = _Api();
     await _buka(tester, api);
     expect(find.text('Rp 4.500'), findsWidgets);
-    expect(find.byKey(const Key('rekapPajak.totalService')), findsOneWidget);
+    expect(find.textContaining('Service charge Rp 1.500'), findsOneWidget);
     expect(find.text('Rp 1.500'), findsWidgets);
     expect(find.text('PB1 10%'), findsOneWidget);
     expect(find.textContaining('service'), findsWidgets);

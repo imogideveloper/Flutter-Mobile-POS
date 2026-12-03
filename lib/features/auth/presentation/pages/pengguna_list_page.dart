@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 
 import '../../../../core/auth/pin_approval.dart';
 import '../../../../core/network/auth_session_store.dart';
@@ -43,7 +44,7 @@ class _PenggunaListPageState extends ConsumerState<PenggunaListPage> {
     try {
       final sesi = await ref.read(authSessionStoreProvider).muat();
       if (sesi == null) {
-        setState(() => _error = 'Device belum pairing ke backend.');
+        setState(() => _error = kBelumMasuk);
         return;
       }
       final api = ref.read(backendApiProvider);
@@ -52,7 +53,7 @@ class _PenggunaListPageState extends ConsumerState<PenggunaListPage> {
       _namaRole = {for (final r in daftarRole) r['id'] as String: r['nama'] as String};
       _daftar = daftarPengguna.cast<Map<String, dynamic>>();
     } catch (e) {
-      _error = 'Gagal memuat karyawan: $e';
+      _error = pesanGagal(e, 'Gagal memuat karyawan');
     } finally {
       if (mounted) setState(() => _memuat = false);
     }

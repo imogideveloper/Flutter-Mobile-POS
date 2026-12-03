@@ -20,6 +20,7 @@ import '../../domain/pengguna.dart';
 import '../providers/auth_providers.dart';
 import 'otp_login_page.dart';
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 class LoginPage extends ConsumerWidget {
   const LoginPage({super.key});
 
@@ -181,7 +182,7 @@ class LoginPage extends ConsumerWidget {
                 ),
                 error: (error, stackTrace) => Center(
                   child: Text(
-                    'Gagal menyiapkan data: $error',
+                    pesanGagal(error, 'Gagal menyiapkan data'),
                     style: const TextStyle(color: AppColors.surface),
                   ),
                 ),
@@ -247,7 +248,7 @@ class _DaftarPengguna extends ConsumerWidget {
       ),
       error: (error, stackTrace) => Center(
         child: Text(
-          'Gagal memuat pengguna: $error',
+          pesanGagal(error, 'Gagal memuat pengguna'),
           style: const TextStyle(color: AppColors.surface),
         ),
       ),

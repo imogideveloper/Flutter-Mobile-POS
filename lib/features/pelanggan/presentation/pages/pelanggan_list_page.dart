@@ -15,6 +15,7 @@ import '../../domain/ulang_tahun.dart';
 import '../providers/pelanggan_providers.dart';
 import 'pelanggan_form_page.dart';
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 final _formatRupiah = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp', decimalDigits: 0);
 
 /// Sesuai mockup "Pelanggan": search, kartu statistik ringkas, list member
@@ -128,7 +129,7 @@ class _PelangganListPageState extends ConsumerState<PelangganListPage> {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => Center(child: Text('Gagal memuat pelanggan: $error')),
+        error: (error, stackTrace) => Center(child: Text(pesanGagal(error, 'Gagal memuat pelanggan'))),
       ),
     );
   }

@@ -16,6 +16,7 @@ import '../../domain/pelanggan.dart';
 import '../providers/pelanggan_providers.dart';
 
 /// Pelanggan dengan saldo deposit (> 0).
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 class SaldoDeposit {
   const SaldoDeposit({required this.pelangganId, required this.nama, required this.saldo});
 
@@ -53,7 +54,7 @@ class _DepositPageState extends ConsumerState<DepositPage> {
 
   Future<String> _token() async {
     final sesi = await ref.read(authSessionStoreProvider).muat();
-    if (sesi == null) throw const BackendException(message: 'Perangkat belum terhubung ke server');
+    if (sesi == null) throw const BackendException(message: kBelumMasuk);
     return sesi.accessToken;
   }
 
@@ -70,7 +71,7 @@ class _DepositPageState extends ConsumerState<DepositPage> {
     } on BackendException catch (e) {
       _error = e.tidakAdaKoneksi ? 'Butuh internet untuk melihat deposit.' : e.message;
     } catch (e) {
-      _error = 'Gagal memuat: $e';
+      _error = pesanGagal(e, 'Gagal memuat');
     } finally {
       if (mounted) setState(() => _memuat = false);
     }

@@ -15,6 +15,7 @@ import 'settlement_page.dart' show tanggalIso;
 /// standar tetapi mudah dibaca pemilik UMKM). Susunan mengikuti SAK EMKM: Laporan Laba Rugi, Laporan Posisi Keuangan
 /// (neraca), ditambah Arus Kas sederhana dan Catatan. Angka disusun server dari data yang tercatat; butuh internet.
 /// Kode akun tidak ditampilkan; nama akun diganti bahasa sehari-hari bila perlu.
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 class BarisAkunLk {
   const BarisAkunLk({required this.kode, required this.nama, required this.jumlah});
 
@@ -79,7 +80,7 @@ String formatRupiahLk(int n) => n < 0 ? '-${_uang.format(-n)}' : _uang.format(n)
 
 final laporanKeuanganProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, DateTime>((ref, bulan) async {
   final sesi = await ref.read(authSessionStoreProvider).muat();
-  if (sesi == null) throw const BackendException(message: 'Perangkat belum terhubung ke server');
+  if (sesi == null) throw const BackendException(message: kBelumMasuk);
   final akhirBulan = DateTime(bulan.year, bulan.month + 1, 0);
   final hariIni = DateTime.now();
   final sampai = akhirBulan.isAfter(hariIni) ? hariIni : akhirBulan;
@@ -145,7 +146,7 @@ class _LaporanKeuanganPageState extends ConsumerState<LaporanKeuanganPage> {
             loading: () => [const Center(child: CircularProgressIndicator())],
             error: (e, _) => [
               Text(
-                e is BackendException && e.tidakAdaKoneksi ? 'Butuh internet untuk memuat laporan keuangan.' : 'Gagal memuat: $e',
+                e is BackendException && e.tidakAdaKoneksi ? 'Butuh internet untuk memuat laporan keuangan.' : pesanGagal(e, 'Gagal memuat'),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: AppSpacing.md),
@@ -253,11 +254,8 @@ class _LaporanKeuanganPageState extends ConsumerState<LaporanKeuanganPage> {
       Text('Catatan', style: AppTypography.bodyEmphasis),
       const SizedBox(height: AppSpacing.xs),
       Text(
-        '1. Laporan disusun otomatis dari penjualan, pengeluaran, stok, aset, dan deposit yang dicatat di aplikasi.\n'
-        '2. Kas & saldo bank dihitung dari uang masuk dan keluar sejak mulai memakai aplikasi; saldo sebelumnya, '
-        'setoran modal, dan uang yang diambil pemilik belum tercatat.\n'
-        '3. Belanja bahan tidak dihitung lagi sebagai biaya karena nilainya sudah masuk "Bahan baku yang terjual".\n'
-        '4. Utang pajak belum dihitung karena setoran pajak belum dicatat.',
+        'Disusun dari data yang dicatat di aplikasi. Kas dihitung sejak mulai memakai aplikasi, jadi saldo awal, '
+        'setoran modal, dan uang yang diambil pemilik belum termasuk.',
         key: const Key('laporanKeuangan.catatan'),
         style: AppTypography.secondary,
       ),

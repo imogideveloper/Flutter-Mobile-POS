@@ -33,6 +33,7 @@ import '../../../transaksi/presentation/providers/harga_keranjang_provider.dart'
 /// koneksi, dan harus konsisten lintas-device di outlet yg sama. Setelah
 /// simpan sukses, cache lokal (dibaca composer struk) diperbarui langsung
 /// + sync ringan ditrigger di belakang.
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 class PengaturanOutletStrukPage extends ConsumerStatefulWidget {
   const PengaturanOutletStrukPage({super.key});
 
@@ -91,7 +92,7 @@ class _PengaturanOutletStrukPageState extends ConsumerState<PengaturanOutletStru
     try {
       final sesi = await ref.read(authSessionStoreProvider).muat();
       if (sesi == null) {
-        setState(() => _errorMuat = 'Device belum pairing ke backend - pairing dulu lewat halaman Masuk.');
+        setState(() => _errorMuat = kBelumMasuk);
         return;
       }
       _sesi = sesi;
@@ -113,7 +114,7 @@ class _PengaturanOutletStrukPageState extends ConsumerState<PengaturanOutletStru
       _izinkanStokMinus = data['izinkan_stok_minus'] as bool;
       _pembulatan = (data['pembulatan'] as int?) ?? 0;
     } catch (e) {
-      _errorMuat = 'Gagal memuat pengaturan: $e';
+      _errorMuat = pesanGagal(e, 'Gagal memuat pengaturan');
     } finally {
       if (mounted) setState(() => _memuat = false);
     }
@@ -127,8 +128,7 @@ class _PengaturanOutletStrukPageState extends ConsumerState<PengaturanOutletStru
       builder: (context) => AlertDialog(
         title: const Text('Kembalikan ke rekomendasi?'),
         content: const Text(
-          'Isian di halaman ini diganti dengan nilai yang disarankan untuk jenis usaha Anda. '
-          'Perubahan baru tersimpan setelah Anda menekan Simpan.',
+          'Isian diganti dengan nilai yang disarankan untuk jenis usaha Anda. Tekan Simpan untuk menyimpannya.',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Batal')),
@@ -225,7 +225,7 @@ class _PengaturanOutletStrukPageState extends ConsumerState<PengaturanOutletStru
       unawaited(ref.read(syncRepositoryProvider).jalankan());
     } catch (e) {
       if (mounted) {
-        showAppToast(context, message: 'Gagal menyimpan: $e', variant: ToastVariant.danger);
+        showAppToast(context, message: pesanGagal(e, 'Gagal menyimpan'), variant: ToastVariant.danger);
       }
     } finally {
       if (mounted) setState(() => _menyimpan = false);
@@ -253,7 +253,7 @@ class _PengaturanOutletStrukPageState extends ConsumerState<PengaturanOutletStru
       unawaited(ref.read(syncRepositoryProvider).jalankan());
     } catch (e) {
       if (mounted) {
-        showAppToast(context, message: 'Gagal unggah logo: $e', variant: ToastVariant.danger);
+        showAppToast(context, message: pesanGagal(e, 'Gagal unggah logo'), variant: ToastVariant.danger);
       }
     } finally {
       if (mounted) setState(() => _mengunggahLogo = false);

@@ -79,14 +79,24 @@ import 'app_shell.dart';
 /// lintas ProviderScope (mis. antar widget test yang masing-masing bikin
 /// AppsPosApp baru), lokasi dari test sebelumnya nyangkut ke test
 /// berikutnya walau ProviderScope-nya sudah fresh.
+import 'package:apps_pos/core/utils/mode_pengembang.dart';
 final appRouterProvider = Provider<GoRouter>((ref) => _buildRouter());
 
 GoRouter _buildRouter() => GoRouter(
   initialLocation: '/',
   routes: [
     GoRoute(path: '/', builder: (context, state) => const AuthGatePage()),
-    GoRoute(path: '/admin/login', builder: (context, state) => const AdminLoginPage()),
-    GoRoute(path: '/admin', builder: (context, state) => const AdminDashboardPage()),
+    // Dasbor administrator khusus pengembang: dialihkan ke beranda pada build rilis.
+    GoRoute(
+      path: '/admin/login',
+      redirect: (context, state) => kModePengembang ? null : '/',
+      builder: (context, state) => const AdminLoginPage(),
+    ),
+    GoRoute(
+      path: '/admin',
+      redirect: (context, state) => kModePengembang ? null : '/',
+      builder: (context, state) => const AdminDashboardPage(),
+    ),
 
     // Bottom-nav shell: 5 tab. Sengaja TIDAK pakai StatefulShellRoute.indexedStack
     // bawaan - implementasi defaultnya membungkus tiap branch tidak aktif dengan

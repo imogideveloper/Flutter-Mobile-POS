@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
@@ -171,7 +172,7 @@ class _ProdukFormPageState extends ConsumerState<ProdukFormPage> {
     final sesi = await ref.read(authSessionStoreProvider).muat();
     if (!mounted) return;
     if (sesi == null) {
-      showAppToast(context, message: 'Device belum pairing ke backend.', variant: ToastVariant.warning);
+      showAppToast(context, message: kBelumMasuk, variant: ToastVariant.warning);
       return;
     }
 
@@ -328,7 +329,7 @@ class _ProdukFormPageState extends ConsumerState<ProdukFormPage> {
 
       if (mounted) context.pop();
     } catch (e) {
-      if (mounted) showAppToast(context, message: 'Gagal menyimpan: $e', variant: ToastVariant.danger);
+      if (mounted) showAppToast(context, message: pesanGagal(e, 'Gagal menyimpan'), variant: ToastVariant.danger);
     } finally {
       if (mounted) setState(() => _menyimpan = false);
     }
@@ -428,7 +429,7 @@ class _ProdukFormPageState extends ConsumerState<ProdukFormPage> {
                               );
                             },
                             loading: () => const LinearProgressIndicator(),
-                            error: (error, stackTrace) => Text('Gagal memuat kategori: $error'),
+                            error: (error, stackTrace) => Text(pesanGagal(error, 'Gagal memuat kategori')),
                           );
                         },
                       ),

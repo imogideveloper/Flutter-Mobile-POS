@@ -21,6 +21,7 @@ import '../providers/produk_providers.dart';
 import '../../../transaksi/presentation/pages/kasir_page.dart' show inisialProduk;
 import '../../../transaksi/presentation/providers/harga_keranjang_provider.dart' show pengaturanOutletProvider;
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 final _formatRupiah = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp', decimalDigits: 0);
 
 enum _FilterChip { semua, stokMenipis, marginRendah, nonaktif }
@@ -212,7 +213,7 @@ class _ProdukListPageState extends ConsumerState<ProdukListPage> {
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, stackTrace) => Center(child: Text('Gagal memuat produk: $error')),
+              error: (error, stackTrace) => Center(child: Text(pesanGagal(error, 'Gagal memuat produk'))),
             ),
           ),
         ],

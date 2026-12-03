@@ -8,6 +8,7 @@ import 'backend_exception.dart';
 import 'fitur_terkunci_event.dart' show fiturTerkunciEventProvider;
 import 'nama_fitur.dart';
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 class DioBackendApi implements BackendApi {
   /// [dio] opsional, murni utk testability (lihat
   /// test/dio_backend_api_refresh_test.dart) - supaya test bisa pasang
@@ -127,7 +128,7 @@ class DioBackendApi implements BackendApi {
       // (kalau ada) dipakai langsung; selain itu baru fallback ke kode.
       pesan = _pesanDariDetail(detail) ?? detail['pesan']?.toString() ?? 'Terjadi kesalahan (${detail['kode']})';
     } else if (status == null) {
-      pesan = 'Tidak bisa menghubungi server - periksa koneksi internet';
+      pesan = kTanpaInternet;
     } else {
       pesan = 'Server membalas error ($status)';
     }
@@ -140,12 +141,12 @@ class DioBackendApi implements BackendApi {
         final fitur = namaTampilanFitur(detail['fitur']?.toString() ?? '');
         final paket = detail['paket_minimal'];
         return paket != null
-            ? 'Fitur "$fitur" tersedia dengan berlangganan imogi POS'
+            ? 'Fitur "$fitur" khusus pelanggan berlangganan'
             : 'Fitur "$fitur" belum tersedia di paket toko ini';
       case 'kuota_habis':
         final jenis = detail['jenis'];
         final batas = detail['batas'];
-        return 'Kuota $jenis sudah penuh (maks $batas). Berlangganan imogi POS untuk tanpa batas';
+        return 'Kuota $jenis penuh (maks $batas)';
       default:
         return null;
     }

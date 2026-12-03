@@ -22,6 +22,7 @@ import '../../data/local/tables/tipe_order_table.dart' hide TipeOrder;
 import '../../domain/tipe_order.dart';
 import '../providers/tipe_order_providers.dart';
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 const _labelKanal = {
   TipeOrderKanal.makanDiTempat: 'Makan di tempat',
   TipeOrderKanal.bawaPulang: 'Bawa pulang',
@@ -79,8 +80,11 @@ class TipeOrderMejaPage extends ConsumerWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(t.nama),
-                                    Text(_labelKanal[t.kanal] ?? t.kanal.name,
-                                        style: Theme.of(context).textTheme.bodySmall),
+                                    // Kanalnya tidak diulang bila sudah sama dengan namanya.
+                                    if (t.nama.trim().toLowerCase() !=
+                                        (_labelKanal[t.kanal] ?? t.kanal.name).toLowerCase())
+                                      Text(_labelKanal[t.kanal] ?? t.kanal.name,
+                                          style: Theme.of(context).textTheme.bodySmall),
                                   ],
                                 ),
                               ),
@@ -91,7 +95,7 @@ class TipeOrderMejaPage extends ConsumerWidget {
                     ],
                   ),
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, s) => Text('Gagal memuat: $e'),
+            error: (e, s) => Text(pesanGagal(e, 'Gagal memuat')),
           ),
           const SizedBox(height: AppSpacing.xl),
           Row(
@@ -135,7 +139,7 @@ class TipeOrderMejaPage extends ConsumerWidget {
                     ],
                   ),
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, s) => Text('Gagal memuat: $e'),
+            error: (e, s) => Text(pesanGagal(e, 'Gagal memuat')),
           ),
         ],
       ),
@@ -231,7 +235,7 @@ class _TipeOrderDialogState extends ConsumerState<_TipeOrderDialog> {
       });
     } catch (e) {
       if (mounted) {
-        showAppToast(context, message: 'Gagal mengubah: $e', variant: ToastVariant.danger);
+        showAppToast(context, message: pesanGagal(e, 'Gagal mengubah'), variant: ToastVariant.danger);
       }
     }
   }
@@ -240,7 +244,7 @@ class _TipeOrderDialogState extends ConsumerState<_TipeOrderDialog> {
     if (!_formKey.currentState!.validate()) return;
     final sesi = await ref.read(authSessionStoreProvider).muat();
     if (sesi == null) {
-      setState(() => _error = 'Device belum pairing ke backend.');
+      setState(() => _error = kBelumMasuk);
       return;
     }
     setState(() {
@@ -286,7 +290,7 @@ class _TipeOrderDialogState extends ConsumerState<_TipeOrderDialog> {
           ));
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
-      setState(() => _error = 'Gagal menyimpan: $e');
+      setState(() => _error = pesanGagal(e, 'Gagal menyimpan'));
     } finally {
       if (mounted) setState(() => _menyimpan = false);
     }
@@ -316,7 +320,7 @@ class _TipeOrderDialogState extends ConsumerState<_TipeOrderDialog> {
       await ref.read(tipeOrderDaoProvider).nonaktifkanLokal(widget.tipeOrderEdit!.id);
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
-      setState(() => _error = 'Gagal menghapus: $e');
+      setState(() => _error = pesanGagal(e, 'Gagal menghapus'));
     } finally {
       if (mounted) setState(() => _menghapus = false);
     }
@@ -374,7 +378,7 @@ class _TipeOrderDialogState extends ConsumerState<_TipeOrderDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const SizedBox(height: AppSpacing.sm),
-                        const SectionHeader(label: 'Service charge utk tipe ini'),
+                        const SectionHeader(label: 'Service charge untuk tipe ini'),
                         if (_memuatServicePajak)
                           const LinearProgressIndicator()
                         else if (daftarService.isEmpty)
@@ -450,7 +454,7 @@ class _MejaDialogState extends ConsumerState<_MejaDialog> {
     if (!_formKey.currentState!.validate()) return;
     final sesi = await ref.read(authSessionStoreProvider).muat();
     if (sesi == null) {
-      setState(() => _error = 'Device belum pairing ke backend.');
+      setState(() => _error = kBelumMasuk);
       return;
     }
     setState(() {
@@ -493,7 +497,7 @@ class _MejaDialogState extends ConsumerState<_MejaDialog> {
           ));
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
-      setState(() => _error = 'Gagal menyimpan: $e');
+      setState(() => _error = pesanGagal(e, 'Gagal menyimpan'));
     } finally {
       if (mounted) setState(() => _menyimpan = false);
     }
@@ -524,7 +528,7 @@ class _MejaDialogState extends ConsumerState<_MejaDialog> {
       await ref.read(mejaDaoProvider).nonaktifkanLokal(widget.mejaEdit!.id);
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
-      setState(() => _error = 'Gagal menghapus: $e');
+      setState(() => _error = pesanGagal(e, 'Gagal menghapus'));
     } finally {
       if (mounted) setState(() => _menghapus = false);
     }

@@ -11,6 +11,7 @@ import '../providers/admin_providers.dart';
 
 /// Login Administrator (email + password) - akun dibuat operator lewat
 /// `POST /admin/akun`. Terpisah dari login kasir/OTP toko.
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 class AdminLoginPage extends ConsumerStatefulWidget {
   const AdminLoginPage({super.key});
 
@@ -43,7 +44,7 @@ class _AdminLoginPageState extends ConsumerState<AdminLoginPage> {
     } on BackendException catch (e) {
       if (mounted) showAppToast(context, message: e.message, variant: ToastVariant.danger);
     } catch (e) {
-      if (mounted) showAppToast(context, message: 'Gagal masuk: $e', variant: ToastVariant.danger);
+      if (mounted) showAppToast(context, message: pesanGagal(e, 'Gagal masuk'), variant: ToastVariant.danger);
     } finally {
       if (mounted) setState(() => _memproses = false);
     }

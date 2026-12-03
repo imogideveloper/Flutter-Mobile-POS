@@ -81,6 +81,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Tersedia di paket'), findsNothing); // paketMinimal lokal null
-    expect(find.textContaining('belum tersedia di paket toko kamu'), findsOneWidget);
+    expect(find.textContaining('belum tersedia di paket Anda'), findsOneWidget);
   });
 }

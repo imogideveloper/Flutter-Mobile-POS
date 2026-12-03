@@ -20,6 +20,7 @@ import '../../data/local/tables/metode_bayar_table.dart' show MetodeBayarTipe;
 import '../../data/local/tables/transaksi_table.dart';
 import '../providers/transaksi_providers.dart';
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 final _rupiah = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp', decimalDigits: 0);
 final _jam = DateFormat('d MMM HH:mm', 'id_ID');
 
@@ -47,7 +48,7 @@ class OrderBelumDibayarPage extends ConsumerWidget {
       appBar: AppBar(title: const Text('Order belum dibayar')),
       body: data.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Gagal memuat: $e')),
+        error: (e, _) => Center(child: Text(pesanGagal(e, 'Gagal memuat'))),
         data: (daftar) {
           if (daftar.isEmpty) {
             return const EmptyState(

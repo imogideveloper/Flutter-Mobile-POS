@@ -18,6 +18,7 @@ import '../../domain/pajak.dart';
 import '../../domain/status_pajak_usaha.dart';
 import '../providers/pajak_providers.dart';
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 const _labelTipePajak = {PajakTipe.pajak: 'Pajak', PajakTipe.service: 'Service charge'};
 
 /// Tahap 5 C.6 - "daftar dan edit". Pajak/promo/dkk SELALU online
@@ -64,7 +65,7 @@ class _PajakFormPageState extends ConsumerState<PajakFormPage> {
     if (!_formKey.currentState!.validate()) return;
     final sesi = await ref.read(authSessionStoreProvider).muat();
     if (sesi == null) {
-      setState(() => _errorServer = 'Device belum pairing ke backend.');
+      setState(() => _errorServer = kBelumMasuk);
       return;
     }
 
@@ -113,7 +114,7 @@ class _PajakFormPageState extends ConsumerState<PajakFormPage> {
 
       if (mounted) context.pop();
     } catch (e) {
-      setState(() => _errorServer = 'Gagal menyimpan: $e');
+      setState(() => _errorServer = pesanGagal(e, 'Gagal menyimpan'));
     } finally {
       if (mounted) setState(() => _menyimpan = false);
     }
@@ -145,7 +146,7 @@ class _PajakFormPageState extends ConsumerState<PajakFormPage> {
       if (mounted) context.pop();
     } catch (e) {
       if (mounted) {
-        showAppToast(context, message: 'Gagal menghapus: $e', variant: ToastVariant.danger);
+        showAppToast(context, message: pesanGagal(e, 'Gagal menghapus'), variant: ToastVariant.danger);
       }
     } finally {
       if (mounted) setState(() => _menghapus = false);

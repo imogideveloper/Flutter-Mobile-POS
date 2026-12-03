@@ -15,6 +15,7 @@ import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../domain/pengeluaran.dart';
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 int _rp(Object? v) => double.parse('$v').round();
 
 /// Satu baris anggaran per kategori biaya untuk satu bulan.
@@ -70,7 +71,7 @@ class _AnggaranPageState extends ConsumerState<AnggaranPage> {
 
   Future<String> _token() async {
     final sesi = await ref.read(authSessionStoreProvider).muat();
-    if (sesi == null) throw const BackendException(message: 'Perangkat belum terhubung ke server');
+    if (sesi == null) throw const BackendException(message: kBelumMasuk);
     return sesi.accessToken;
   }
 
@@ -92,7 +93,7 @@ class _AnggaranPageState extends ConsumerState<AnggaranPage> {
       _error = e.tidakAdaKoneksi ? 'Butuh internet untuk melihat anggaran.' : e.message;
     } catch (e) {
       _baris = const [];
-      _error = 'Gagal memuat: $e';
+      _error = pesanGagal(e, 'Gagal memuat');
     } finally {
       if (mounted) setState(() => _memuat = false);
     }
@@ -170,7 +171,7 @@ class _AnggaranPageState extends ConsumerState<AnggaranPage> {
           ),
           if (!_memuat && _error == null)
             PitaHeader(
-              label: 'Selisih kasar proyeksi akhir bulan',
+              label: 'Proyeksi selisih akhir bulan',
               nilai: _fmt(_rp(_ringkas['arus_kas_proyeksi'])),
               nilaiKey: const Key('anggaran.arusKas'),
               keterangan: 'Penjualan ${_fmt(_rp(_ringkas['penjualan_proyeksi']))} · '
@@ -191,8 +192,7 @@ class _AnggaranPageState extends ConsumerState<AnggaranPage> {
                         padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, 96),
                         children: [
                           Text(
-                            'Hari ke-${_ringkas['hari_berjalan']} dari ${_ringkas['jumlah_hari']}. '
-                            'Perkiraan linear, bukan laporan arus kas akuntansi.',
+                            'Hari ke-${_ringkas['hari_berjalan']} dari ${_ringkas['jumlah_hari']}, perkiraan linear',
                             style: AppTypography.secondary,
                           ),
                           const SizedBox(height: AppSpacing.md),

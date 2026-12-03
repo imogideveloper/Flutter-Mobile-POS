@@ -16,6 +16,7 @@ import '../../../../core/widgets/pita_header.dart';
 import 'settlement_page.dart' show tanggalIso;
 
 /// Aset tetap beserta penyusutan garis lurus per hari ini, dari server.
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 class AsetTetapItem {
   const AsetTetapItem({
     required this.id,
@@ -80,7 +81,7 @@ class _AsetTetapPageState extends ConsumerState<AsetTetapPage> {
 
   Future<String> _token() async {
     final sesi = await ref.read(authSessionStoreProvider).muat();
-    if (sesi == null) throw const BackendException(message: 'Perangkat belum terhubung ke server');
+    if (sesi == null) throw const BackendException(message: kBelumMasuk);
     return sesi.accessToken;
   }
 
@@ -100,7 +101,7 @@ class _AsetTetapPageState extends ConsumerState<AsetTetapPage> {
       _error = e.tidakAdaKoneksi ? 'Butuh internet untuk melihat aset tetap.' : e.message;
     } catch (e) {
       _aset = const [];
-      _error = 'Gagal memuat: $e';
+      _error = pesanGagal(e, 'Gagal memuat');
     } finally {
       if (mounted) setState(() => _memuat = false);
     }

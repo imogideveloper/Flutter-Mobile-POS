@@ -18,6 +18,7 @@ import '../../../../core/widgets/app_toast.dart';
 import '../../domain/detail_transaksi.dart';
 import '../providers/transaksi_providers.dart';
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 final _formatRupiah = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp', decimalDigits: 0);
 
 class _ItemRefundable {
@@ -74,7 +75,7 @@ class _RefundPageState extends ConsumerState<RefundPage> {
     try {
       final sesi = await ref.read(authSessionStoreProvider).muat();
       if (sesi == null) {
-        setState(() => _errorMuat = 'Device belum pairing ke backend - refund butuh koneksi online');
+        setState(() => _errorMuat = 'Refund butuh koneksi internet.');
         return;
       }
       final rows = await ref.read(backendApiProvider).ambilItemRefundable(
@@ -101,11 +102,11 @@ class _RefundPageState extends ConsumerState<RefundPage> {
         setState(() => _errorMuat = e.tidakAdaKoneksi
             ? 'Refund butuh koneksi internet'
             : e.statusCode == 404
-                ? 'Transaksi ini belum ada di server. Sinkronkan dulu dari menu Lainnya, lalu coba lagi.'
+                ? 'Transaksi ini belum terkirim. Kirim dulu dari menu Lainnya, lalu coba lagi.'
                 : e.message);
       }
     } catch (e) {
-      if (mounted) setState(() => _errorMuat = 'Gagal memuat item: $e');
+      if (mounted) setState(() => _errorMuat = pesanGagal(e, 'Gagal memuat item'));
     }
   }
 
@@ -125,7 +126,7 @@ class _RefundPageState extends ConsumerState<RefundPage> {
     if (items == null) return;
     final dipilih = _qtyDipilih.entries.where((e) => e.value > 0).toList();
     if (dipilih.isEmpty) {
-      showAppToast(context, message: 'Pilih minimal 1 item utk direfund', variant: ToastVariant.warning);
+      showAppToast(context, message: 'Pilih minimal 1 item untuk direfund', variant: ToastVariant.warning);
       return;
     }
     if (_alasanController.text.trim().isEmpty) {
@@ -136,7 +137,7 @@ class _RefundPageState extends ConsumerState<RefundPage> {
     setState(() => _memproses = true);
     try {
       final sesi = await ref.read(authSessionStoreProvider).muat();
-      if (sesi == null) throw const BackendException(message: 'Device belum pairing ke backend');
+      if (sesi == null) throw const BackendException(message: kBelumMasuk);
 
       // AT3 (keputusan pengguna 2026-12-01): uang refund keluar dari laci shift yang SEDANG terbuka, bukan shift
       // transaksi asal (yang mungkin sudah ditutup). Server hanya menerima shift yang sudah ada di sana, jadi
@@ -350,8 +351,7 @@ class _RefundPageState extends ConsumerState<RefundPage> {
                         ),
                       ),
                       Text(
-                        'Nominal akhir dihitung server (termasuk porsi diskon/pajak proporsional) '
-                        '- angka di atas cuma perkiraan kasar qty×harga.',
+                        'Nominal akhir dihitung saat refund diproses.',
                         style: AppTypography.secondary,
                       ),
                       const SizedBox(height: AppSpacing.xl),
@@ -360,7 +360,7 @@ class _RefundPageState extends ConsumerState<RefundPage> {
                         child: FilledButton(
                           key: const Key('refundForm.submit'),
                           onPressed: _memproses ? null : _submit,
-                          style: FilledButton.styleFrom(backgroundColor: AppColors.dangerTextStrong),
+                          style: FilledButton.styleFrom(backgroundColor: AppColors.dangerTextStrong, foregroundColor: Colors.white),
                           child: Text(_memproses ? 'Memproses...' : 'Proses refund'),
                         ),
                       ),

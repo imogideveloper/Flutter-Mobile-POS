@@ -57,7 +57,7 @@ class ItemRefundInput {
   final num qty;
   final int hargaSatuan;
   final int diskon; // diskon per-produk baris ini (promo cakupan='produk')
-  final int subtotal; // dasar pembagian proporsional (sama basis dgn kalkulator.dart)
+  final int subtotal; // dasar pembagian proporsional (sama basis dengan kalkulator.dart)
 }
 
 class RefundLineInput {

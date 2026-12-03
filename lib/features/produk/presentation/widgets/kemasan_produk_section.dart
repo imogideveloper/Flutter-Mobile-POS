@@ -18,6 +18,7 @@ import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/fitur_terkunci.dart';
 import '../providers/produk_providers.dart';
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 final _rupiah = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp', decimalDigits: 0);
 
 String _labelIsi(double isi) => isi == isi.roundToDouble() ? isi.toStringAsFixed(0) : isi.toString();
@@ -113,7 +114,7 @@ class KemasanProdukSection extends ConsumerWidget {
           );
     } catch (e) {
       if (context.mounted) {
-        showAppToast(context, message: 'Gagal menyimpan: $e', variant: ToastVariant.danger);
+        showAppToast(context, message: pesanGagal(e, 'Gagal menyimpan'), variant: ToastVariant.danger);
       }
     }
   }
@@ -155,7 +156,7 @@ class KemasanProdukSection extends ConsumerWidget {
           );
     } catch (e) {
       if (context.mounted) {
-        showAppToast(context, message: 'Gagal menghapus: $e', variant: ToastVariant.danger);
+        showAppToast(context, message: pesanGagal(e, 'Gagal menghapus'), variant: ToastVariant.danger);
       }
     }
   }

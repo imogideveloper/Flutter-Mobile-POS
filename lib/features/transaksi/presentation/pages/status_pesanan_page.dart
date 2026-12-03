@@ -9,11 +9,9 @@ import '../../../../core/providers/session_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/theme/gaya_tombol.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/empty_state.dart';
-import '../../../../core/widgets/pita_header.dart';
 import '../../domain/alur_status_pesanan.dart';
 import '../../domain/estimasi_pesanan.dart';
 import '../../domain/pesan_pesanan_siap.dart';
@@ -26,6 +24,7 @@ import '../providers/status_pesanan_providers.dart';
 import '../providers/harga_keranjang_provider.dart' show pengaturanOutletProvider;
 import '../providers/transaksi_providers.dart';
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 final _formatJam = DateFormat('HH:mm');
 
 /// Halaman Status Pesanan (dokumen IMOGI no. 26): pesanan hari ini beserta
@@ -69,7 +68,7 @@ class StatusPesananPage extends ConsumerWidget {
       ),
       body: pesananAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Gagal memuat pesanan: $e')),
+        error: (e, _) => Center(child: Text(pesanGagal(e, 'Gagal memuat pesanan'))),
         data: (semua) {
           if (semua.isEmpty) {
             return const EmptyState(
@@ -79,17 +78,7 @@ class StatusPesananPage extends ConsumerWidget {
           }
           final aktif = [for (final p in semua) if (!alurUntuk(p).sudahSelesai(p.status)) p];
           final tuntas = [for (final p in semua) if (alurUntuk(p).sudahSelesai(p.status)) p];
-          // Pita dongker (rancangan ulang 2026-12-02): berapa pesanan yang perlu ditangani sekarang.
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              PitaHeader(
-                label: 'Perlu ditangani',
-                nilai: '${aktif.length}',
-                nilaiKey: const Key('statusPesanan.jumlahAktif'),
-                keterangan: '${tuntas.length} pesanan sudah selesai hari ini',
-              ),
-              Expanded(child: ListView(
+          return ListView(
             padding: const EdgeInsets.all(AppSpacing.xl),
             children: [
               Text('Perlu ditangani (${aktif.length})', style: AppTypography.cardTitle),
@@ -104,8 +93,6 @@ class StatusPesananPage extends ConsumerWidget {
                 const SizedBox(height: AppSpacing.sm),
                 for (final p in tuntas) _kartu(context, ref, p, alurUntuk(p), estimasiMenit),
               ],
-            ],
-          )),
             ],
           );
         },
@@ -175,7 +162,6 @@ class StatusPesananPage extends ConsumerWidget {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                      style: tombolEmas,
                   key: Key('statusPesanan.maju.${p.id}'),
                   onPressed: () => _maju(ref, context, p, berikut),
                   child: Text(berikut.labelAksi ?? berikut.label),

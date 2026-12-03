@@ -21,6 +21,7 @@ import '../providers/produk_providers.dart';
 
 /// Impor produk via template CSV (IMOGI no. 38) dan ekspor daftar produk (no. 39).
 /// Impor diperiksa dan disimpan di server (butuh internet), lalu data ditarik ke HP lewat sync.
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 class ImporEksporProdukPage extends ConsumerStatefulWidget {
   const ImporEksporProdukPage({super.key});
 
@@ -44,7 +45,7 @@ class _ImporEksporProdukPageState extends ConsumerState<ImporEksporProdukPage> {
     try {
       await ref.read(pembagiBerkasProvider)('template_produk.csv', templateCsv());
     } catch (e) {
-      _toast('Gagal membagikan template: $e', variant: ToastVariant.danger);
+      _toast(pesanGagal(e, 'Gagal membagikan template'), variant: ToastVariant.danger);
     }
   }
 
@@ -64,7 +65,7 @@ class _ImporEksporProdukPageState extends ConsumerState<ImporEksporProdukPage> {
     } on FormatException catch (e) {
       setState(() => _error = e.message);
     } catch (e) {
-      setState(() => _error = 'Gagal membaca berkas: $e');
+      setState(() => _error = pesanGagal(e, 'Gagal membaca berkas'));
     }
   }
 
@@ -77,7 +78,7 @@ class _ImporEksporProdukPageState extends ConsumerState<ImporEksporProdukPage> {
     });
     try {
       final sesi = await ref.read(authSessionStoreProvider).muat();
-      if (sesi == null) throw const BackendException(message: 'Perangkat belum terhubung ke server');
+      if (sesi == null) throw const BackendException(message: kBelumMasuk);
       final hasil = await ref.read(backendApiProvider).imporProduk(
             accessToken: sesi.accessToken,
             baris: [for (final b in bacaan.siap) b.keJson()],
@@ -120,7 +121,7 @@ class _ImporEksporProdukPageState extends ConsumerState<ImporEksporProdukPage> {
       ]);
       await ref.read(pembagiBerkasProvider)('produk.csv', csv);
     } catch (e) {
-      _toast('Gagal mengekspor: $e', variant: ToastVariant.danger);
+      _toast(pesanGagal(e, 'Gagal mengekspor'), variant: ToastVariant.danger);
     }
   }
 
@@ -139,8 +140,7 @@ class _ImporEksporProdukPageState extends ConsumerState<ImporEksporProdukPage> {
                 Text('1. Unduh template', style: AppTypography.cardTitle),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  'Isi template di Excel atau Google Sheets (simpan sebagai CSV). Kolom: nama, kategori, '
-                  'harga_jual, hpp, sku, barcode, deskripsi, stok_awal (opsional, hanya untuk produk baru). Maksimal $maksBarisImpor produk sekali impor.',
+                  'Isi template lalu simpan sebagai CSV. Maksimal $maksBarisImpor produk sekali impor.',
                   style: AppTypography.secondary,
                 ),
                 const SizedBox(height: AppSpacing.sm),
@@ -175,7 +175,7 @@ class _ImporEksporProdukPageState extends ConsumerState<ImporEksporProdukPage> {
                         children: [
                           Text('Perbarui produk yang sudah ada', style: AppTypography.bodyEmphasis),
                           Text(
-                    'Baris dengan SKU atau barcode yang sama memperbarui produk lama. Kolom yang dikosongkan tidak mengubah isinya.',
+                    'SKU atau barcode yang sama memperbarui produk lama.',
                             style: AppTypography.secondary,
                           ),
                         ],
@@ -206,7 +206,7 @@ class _ImporEksporProdukPageState extends ConsumerState<ImporEksporProdukPage> {
                 children: [
                   Text('Ekspor produk', style: AppTypography.cardTitle),
                   const SizedBox(height: AppSpacing.xs),
-                  Text('Bagikan seluruh daftar produk di HP ini sebagai CSV.', style: AppTypography.secondary),
+                  Text('Bagikan daftar produk sebagai CSV.', style: AppTypography.secondary),
                   const SizedBox(height: AppSpacing.sm),
                   OutlinedButton.icon(
                     key: const Key('impor.ekspor'),

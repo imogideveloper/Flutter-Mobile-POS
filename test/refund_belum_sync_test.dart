@@ -45,14 +45,14 @@ void main() {
     await tester.tap(find.byKey(const Key('transaksiDetail.refund')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Transaksi belum tersinkron'), findsOneWidget);
+    expect(find.text('Transaksi belum terkirim'), findsOneWidget);
     expect(find.byKey(const Key('transaksiDetail.sinkronDulu')), findsOneWidget);
     expect(find.textContaining('PIN'), findsNothing, reason: 'PIN belum diminta sebelum transaksi tersinkron');
 
     // Batal: tidak terjadi apa-apa, tidak lanjut ke refund.
     await tester.tap(find.text('Batal'));
     await tester.pumpAndSettle();
-    expect(find.text('Transaksi belum tersinkron'), findsNothing);
+    expect(find.text('Transaksi belum terkirim'), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 1));

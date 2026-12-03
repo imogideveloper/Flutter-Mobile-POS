@@ -78,7 +78,7 @@ void main() {
     await tester.tap(find.text('Mulai shift'));
     await tester.pumpAndSettle();
 
-    expect(find.text('SHIFT TERBUKA'), findsOneWidget);
+    expect(find.text('Terbuka'), findsOneWidget);
     expect(find.text('Budi Kasir'), findsOneWidget);
     expect(find.text('Owner (default)'), findsNothing);
 

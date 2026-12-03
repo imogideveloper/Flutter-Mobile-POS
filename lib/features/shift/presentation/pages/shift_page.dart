@@ -16,6 +16,7 @@ import '../../data/local/tables/kas_shift_table.dart' show KasShiftJenis;
 import '../../domain/shift.dart';
 import '../providers/shift_providers.dart';
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 final _formatRupiah = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp', decimalDigits: 0);
 final _formatWaktu = DateFormat('dd/MM/yyyy HH:mm');
 
@@ -33,7 +34,7 @@ class ShiftPage extends ConsumerWidget {
         data: (shift) =>
             shift == null ? const _ShiftTertutup() : _ShiftTerbuka(shift: shift),
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => Center(child: Text('Gagal memuat shift: $error')),
+        error: (error, stackTrace) => Center(child: Text(pesanGagal(error, 'Gagal memuat shift'))),
       ),
     );
   }
@@ -74,10 +75,9 @@ class _ShiftTerbuka extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PitaHeader(
-          label: 'Uang di laci (perkiraan)',
+          label: 'Uang di laci',
           nilai: kas.maybeWhen(data: _formatRupiah.format, orElse: () => '...'),
-          keterangan: 'Modal awal + tunai masuk + kas masuk - kas keluar - refund tunai',
-          lencana: const LencanaPita('SHIFT TERBUKA'),
+          lencana: const LencanaPita('Terbuka'),
           nilaiKey: const Key('shiftPage.kasSeharusnya'),
         ),
         Expanded(child: Padding(

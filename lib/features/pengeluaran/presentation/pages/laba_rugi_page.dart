@@ -15,6 +15,7 @@ import '../../domain/pengeluaran.dart';
 
 /// Laporan laba rugi (IMOGI no. 69), dihitung server dari transaksi selesai dan pengeluaran.
 /// Butuh internet. Hanya role dengan izin laporan.lihat dan paket yang memiliki fitur ini.
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 class LabaRugiPage extends ConsumerStatefulWidget {
   const LabaRugiPage({super.key});
 
@@ -41,7 +42,7 @@ class _LabaRugiPageState extends ConsumerState<LabaRugiPage> {
     });
     try {
       final sesi = await ref.read(authSessionStoreProvider).muat();
-      if (sesi == null) throw const BackendException(message: 'Perangkat belum terhubung ke server');
+      if (sesi == null) throw const BackendException(message: kBelumMasuk);
       final (dari, sampai) = _rentang.tanggal(DateTime.now());
       final json = await ref.read(backendApiProvider).laporanLabaRugi(
             accessToken: sesi.accessToken,
@@ -55,7 +56,7 @@ class _LabaRugiPageState extends ConsumerState<LabaRugiPage> {
       _error = e.tidakAdaKoneksi ? 'Butuh internet untuk melihat laporan.' : e.message;
     } catch (e) {
       _data = null;
-      _error = 'Gagal memuat: $e';
+      _error = pesanGagal(e, 'Gagal memuat');
     } finally {
       if (mounted) setState(() => _memuat = false);
     }
@@ -139,11 +140,8 @@ class _LabaRugiPageState extends ConsumerState<LabaRugiPage> {
         ),
         const SizedBox(height: AppSpacing.md),
         Text(
-          'Catatan: pajak yang dipungut (Rp ${formatRupiahDigits(d.pajakDipungut)}) dan service charge '
-          '(Rp ${formatRupiahDigits(d.serviceCharge)}, titipan untuk karyawan; sudah dibagikan '
-          'Rp ${formatRupiahDigits(d.serviceChargeDibagikan)}) bukan pendapatan sehingga tidak dihitung. Belanja bahan (Rp ${formatRupiahDigits(d.belanjaBahan)}) tidak dikurangkan lagi '
-          'karena sudah tercermin di HPP. Refund sudah dikurangkan dari penjualan; HPP hanya dikurangi untuk barang '
-          'yang dikembalikan ke stok.',
+          'Pajak Rp ${formatRupiahDigits(d.pajakDipungut)} dan service charge Rp ${formatRupiahDigits(d.serviceCharge)} '
+          'tidak dihitung sebagai pendapatan. Belanja bahan sudah ada di HPP.',
           key: const Key('labaRugi.catatan'),
           style: AppTypography.secondary,
         ),

@@ -28,6 +28,7 @@ import '../providers/status_pesanan_providers.dart';
 import '../providers/keranjang_provider.dart';
 import '../providers/transaksi_providers.dart';
 
+import 'package:apps_pos/core/utils/pesan_gagal.dart';
 final _formatRupiah = NumberFormat.currency(
   locale: 'id_ID',
   symbol: 'Rp',
@@ -100,11 +101,11 @@ class _BayarPageState extends ConsumerState<BayarPage> {
         return;
       }
       if (_splitMetodeAId == _splitMetodeBId) {
-        _pesan('Pilih dua metode yang berbeda utk bayar campur');
+        _pesan('Pilih dua metode yang berbeda untuk bayar campur');
         return;
       }
       if (a + b != total) {
-        _pesan('Total split (${_formatRupiah.format(a + b)}) harus persis sama dgn total tagihan');
+        _pesan('Total split (${_formatRupiah.format(a + b)}) harus persis sama dengan total tagihan');
         return;
       }
       splitPembayaran = [
@@ -261,7 +262,7 @@ class _BayarPageState extends ConsumerState<BayarPage> {
       ),
       body: metodeAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => Center(child: Text('Gagal memuat metode bayar: $error')),
+        error: (error, stackTrace) => Center(child: Text(pesanGagal(error, 'Gagal memuat metode bayar'))),
         data: (daftar) {
           // Default pilih Tunai begitu daftar sudah ada & belum ada pilihan -
           // addPostFrameCallback supaya tidak setState di tengah build().
