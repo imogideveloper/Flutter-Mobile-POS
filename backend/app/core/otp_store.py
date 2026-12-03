@@ -16,6 +16,10 @@ class OtpStore(ABC):
         dan percobaan kode salah."""
 
     @abstractmethod
+    async def lihat(self, kunci: str) -> int:
+        """Jumlah hitungan `kunci` saat ini tanpa menambahnya (0 bila belum ada/kedaluwarsa)."""
+
+    @abstractmethod
     async def simpan(self, no_hp: str, kode: str, ttl_detik: int) -> None: ...
 
     @abstractmethod
@@ -41,6 +45,10 @@ class InMemoryOtpStore(OtpStore):
         jumlah += 1
         self._hitungan[kunci] = (jumlah, habis)
         return jumlah
+
+    async def lihat(self, kunci: str) -> int:
+        jumlah, habis = self._hitungan.get(kunci, (0, 0.0))
+        return jumlah if time.time() <= habis else 0
 
     async def simpan(self, no_hp: str, kode: str, ttl_detik: int) -> None:
         self._data[normalisasi_no_hp(no_hp)] = (kode, time.time() + ttl_detik)
@@ -75,6 +83,10 @@ class RedisOtpStore(OtpStore):
         if jumlah == 1:
             await self._client.expire(kunci_redis, jendela_detik)
         return int(jumlah)
+
+    async def lihat(self, kunci: str) -> int:
+        nilai = await self._client.get(f"otp-hitung:{kunci}")
+        return int(nilai) if nilai else 0
 
     async def simpan(self, no_hp: str, kode: str, ttl_detik: int) -> None:
         await self._client.set(self._key(no_hp), kode, ex=ttl_detik)

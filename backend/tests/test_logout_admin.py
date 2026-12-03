@@ -112,9 +112,10 @@ async def test_akun_admin_dibuat_dgn_api_key_lalu_login(client: AsyncClient, mon
         platform = await client.get("/admin/pengaturan-platform", headers=bearer)
         assert platform.status_code == 200
 
-        # ...tapi TIDAK boleh membuat admin baru (itu khusus API key).
+        # Superadmin (peran bawaan akun pertama) boleh membuat admin baru lewat login; peran lain tidak
+        # (lihat tests/test_admin_peran.py).
         lagi = await client.post("/admin/akun", headers=bearer, json={**baru, "email": "lain@contoh.test"})
-        assert lagi.status_code == 401
+        assert lagi.status_code == 201
     finally:
         get_settings.cache_clear()
 

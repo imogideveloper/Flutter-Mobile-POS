@@ -57,7 +57,22 @@ from tests.conftest import buat_metode_bayar, buat_perangkat, buat_produk, buat_
 # ---------------------------------------------------------------------------
 
 # (method, path_template) yang dikecualikan SELURUHNYA.
+_ALASAN_ADMIN = (
+    "Endpoint ADMIN platform (login administrator, lintas toko, tanpa toko_id di token): isolasi antar "
+    "toko tidak berlaku. Akses dijaga peran admin dan dites di tests/test_admin_peran.py."
+)
 ROUTE_DIKECUALIKAN: dict[tuple[str, str], str] = {
+    ("PATCH", "/admin/akun/{admin_id}"): _ALASAN_ADMIN,
+    ("DELETE", "/admin/akun/{admin_id}"): _ALASAN_ADMIN,
+    ("GET", "/admin/audit"): _ALASAN_ADMIN,
+    ("GET", "/admin/usaha/{toko_id}"): _ALASAN_ADMIN,
+    ("PATCH", "/admin/usaha/{toko_id}"): _ALASAN_ADMIN,
+    ("DELETE", "/admin/usaha/{toko_id}"): _ALASAN_ADMIN,
+    ("POST", "/admin/usaha/{toko_id}/blokir"): _ALASAN_ADMIN,
+    ("POST", "/admin/usaha/{toko_id}/buka-blokir"): _ALASAN_ADMIN,
+    ("POST", "/admin/usaha/{toko_id}/pengguna/{pengguna_id}/reset-pin"): _ALASAN_ADMIN,
+    ("POST", "/admin/usaha/{toko_id}/pengguna/{pengguna_id}/aktifkan"): _ALASAN_ADMIN,
+    ("POST", "/admin/usaha/{toko_id}/perangkat/{perangkat_id}/keluarkan"): _ALASAN_ADMIN,
     ("PATCH", "/dapur/pesanan/{pesanan_id}/status"): (
         "Butuh setup kompleks (toko paket Bisnis + fitur tiket_dapur + "
         "stasiun_dapur + kategori tertaut + checkout sungguhan) hanya utk "

@@ -8,6 +8,7 @@ import app.models  # noqa: F401 - registrasi semua tabel ke Base.metadata
 from app.core.config import get_settings
 from app.routers import (
     admin_langganan,
+    admin_usaha,
     absensi,
     admin_auth,
     admin_dashboard,
@@ -120,6 +121,7 @@ app.include_router(transfer_stok.router)
 app.include_router(audit.router)
 app.include_router(langganan.router)
 app.include_router(admin_langganan.router)
+app.include_router(admin_usaha.router)
 app.include_router(admin_auth.router)
 app.include_router(admin_dashboard.router)
 app.include_router(admin_platform.router)

@@ -10,7 +10,8 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.admin_auth import verifikasi_admin
+from app.core.admin_auth import butuh_izin_admin
+from app.core.izin_admin import IZIN_USAHA_LIHAT
 from app.core.db import get_db
 from app.core.jenis_usaha import JENIS_USAHA_FNB
 from app.models.akun import Pengguna
@@ -23,7 +24,7 @@ from app.services.platform_service import (
     ambil_int,
 )
 
-router = APIRouter(prefix="/admin/dashboard", tags=["admin"], dependencies=[Depends(verifikasi_admin)])
+router = APIRouter(prefix="/admin/dashboard", tags=["admin"], dependencies=[Depends(butuh_izin_admin(IZIN_USAHA_LIHAT))])
 
 
 def _cek_jenis(jenis_usaha: str | None) -> str | None:
@@ -93,6 +94,7 @@ class UsahaOut(BaseModel):
     jumlah_pengguna: int
     jumlah_outlet: int
     terakhir_sync: datetime | None
+    status: str = "aktif"
 
 
 class FiturOut(BaseModel):
@@ -215,6 +217,7 @@ async def daftar_usaha(
                 jumlah_pengguna=await _jumlah_pengguna(db, toko.id),
                 jumlah_outlet=jumlah_outlet,
                 terakhir_sync=terakhir_sync,
+                status=toko.status,
             )
         )
     return hasil

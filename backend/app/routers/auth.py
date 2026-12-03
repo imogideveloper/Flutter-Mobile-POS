@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db import get_db
 from app.core.jenis_usaha import normalisasi_jenis_usaha
 from app.core.no_hp import varian_no_hp
+from app.services.status_usaha import pastikan_toko_aktif
 from app.core.otp_store import OtpStore, get_otp_store
 from app.core.deps import get_current_claims, require_outlet_access
 from app.core.security import (
@@ -111,6 +112,7 @@ async def verifikasi_otp(
     if pengguna is None:
         toko, outlet, pengguna = await _daftarkan_toko_baru(db, body)
     else:
+        await pastikan_toko_aktif(db, pengguna.toko_id)
         toko = await db.get(Toko, pengguna.toko_id)
         outlet = await _outlet_pertama(db, pengguna.id)
         if outlet is None:
@@ -279,6 +281,7 @@ async def refresh_token(body: RefreshIn, db: AsyncSession = Depends(get_db)) -> 
     except InvalidTokenError as exc:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, f"Refresh token tidak valid: {exc}") from exc
 
+    await pastikan_toko_aktif(db, claims.toko_id)
     if claims.perangkat_id is not None:
         perangkat = await db.get(Perangkat, claims.perangkat_id)
         if perangkat is None or not perangkat.aktif:
@@ -304,6 +307,7 @@ async def pin_login(body: PinLoginIn, db: AsyncSession = Depends(get_db)) -> Pin
     perangkat = await db.get(Perangkat, body.perangkat_id)
     if perangkat is None or not perangkat.aktif:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Perangkat tidak dikenal - pairing device dulu")
+    await pastikan_toko_aktif(db, perangkat.toko_id)
 
     pengguna = await db.get(Pengguna, body.pengguna_id)
     if (

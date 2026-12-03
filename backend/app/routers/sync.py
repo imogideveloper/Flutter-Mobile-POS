@@ -8,6 +8,7 @@ from app.core.db import get_db
 from app.core.deps import get_pengguna_id, get_role_id, get_toko_id
 from app.schemas.sync import SyncPullOut, SyncPushIn, SyncPushOut
 from app.services import sync_service
+from app.services.status_usaha import pastikan_toko_aktif
 
 router = APIRouter(prefix="/sync", tags=["sync"])
 
@@ -20,6 +21,7 @@ async def sync_push(
     role_id: uuid.UUID = Depends(get_role_id),
     db: AsyncSession = Depends(get_db),
 ) -> SyncPushOut:
+    await pastikan_toko_aktif(db, toko_id)
     return await sync_service.push(db, toko_id=toko_id, pengguna_id=pengguna_id, role_id=role_id, body=body)
 
 
@@ -34,6 +36,7 @@ async def sync_pull(
     role_id: uuid.UUID = Depends(get_role_id),
     db: AsyncSession = Depends(get_db),
 ) -> SyncPullOut:
+    await pastikan_toko_aktif(db, toko_id)
     return await sync_service.pull(
         db, toko_id=toko_id, pengguna_id=pengguna_id, role_id=role_id,
         perangkat_id=perangkat_id, outlet_id=outlet_id, since=since, limit=limit,

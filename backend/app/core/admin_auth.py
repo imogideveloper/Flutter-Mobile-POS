@@ -9,6 +9,7 @@ Dua jalur, keduanya sah:
    akun Administrator PERTAMA (lihat routers/admin_auth.py)."""
 
 import uuid
+from dataclasses import dataclass
 
 from fastapi import Depends, Header, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
@@ -16,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .config import get_settings
 from .db import get_db
+from .izin_admin import PERAN_SUPERADMIN, punya_izin_admin
 from .security import InvalidTokenError, decode_admin_token
 
 _admin_scheme = OAuth2PasswordBearer(tokenUrl="/admin/auth/login", auto_error=False)
@@ -51,3 +53,43 @@ async def verifikasi_admin(
     if _api_key_valid(x_admin_api_key):
         return None
     raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Butuh login administrator atau admin API key")
+
+
+@dataclass(frozen=True)
+class AdminKonteks:
+    admin_id: uuid.UUID | None  # None = lewat API key darurat
+    peran: str
+
+
+async def konteks_admin(
+    token: str | None = Depends(_admin_scheme),
+    x_admin_api_key: str | None = Header(default=None),
+    db: AsyncSession = Depends(get_db),
+) -> AdminKonteks:
+    """Siapa yang memanggil: akun admin (dengan perannya dari database, jadi
+    perubahan peran langsung berlaku) atau API key darurat (setara superadmin)."""
+    from app.models.platform import AkunAdmin  # import lokal - hindari circular import
+
+    if token is not None:
+        try:
+            admin_id = decode_admin_token(token)
+        except InvalidTokenError as exc:
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, f"Token admin tidak valid: {exc}") from exc
+        akun = await db.get(AkunAdmin, admin_id)
+        if akun is None or not akun.aktif:
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Akun admin tidak aktif")
+        return AdminKonteks(admin_id=akun.id, peran=akun.peran)
+    if _api_key_valid(x_admin_api_key):
+        return AdminKonteks(admin_id=None, peran=PERAN_SUPERADMIN)
+    raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Butuh login administrator atau admin API key")
+
+
+def butuh_izin_admin(izin: str):
+    """Dependency: lolos hanya bila peran pemanggil punya `izin`."""
+
+    async def _cek(konteks: AdminKonteks = Depends(konteks_admin)) -> AdminKonteks:
+        if not punya_izin_admin(konteks.peran, izin):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Peran Anda tidak punya izin untuk aksi ini")
+        return konteks
+
+    return _cek

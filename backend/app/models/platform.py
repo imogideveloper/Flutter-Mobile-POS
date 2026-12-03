@@ -2,9 +2,10 @@
 berdasarkan usia akun. Dikelola admin Imogi (lewat endpoint admin, nanti
 dashboard admin), dibaca backend saat menentukan paket efektif toko."""
 
+import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, String, Text, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
@@ -32,3 +33,6 @@ class AkunAdmin(Base, UUIDPkMixin, TimestampMixin):
     password_hash: Mapped[str] = mapped_column(String(100))
     aktif: Mapped[bool] = mapped_column(Boolean, default=True)
     terakhir_login: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # superadmin / dukungan / pembaca - lihat app/core/izin_admin.py
+    peran: Mapped[str] = mapped_column(String(20), default="superadmin", server_default="superadmin")
+    dibuat_oleh: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("akun_admin.id"), nullable=True)

@@ -1,4 +1,4 @@
-from httpx import ASGITransport, AsyncClient
+from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -160,16 +160,12 @@ async def test_otp_verify_akun_lama_dgn_pin_mereset_pin_lupa(
     assert toko_a.pengguna.pin_hash is not None
 
 
-async def test_refresh_token_mengeluarkan_access_token_baru(toko_a) -> None:
+async def test_refresh_token_mengeluarkan_access_token_baru(client: AsyncClient, toko_a) -> None:
     refresh = create_refresh_token(
         pengguna_id=toko_a.pengguna.id, toko_id=toko_a.toko.id, role_id=toko_a.role.id
     )
 
-    from app.main import app as fastapi_app
-
-    transport = ASGITransport(app=fastapi_app)
-    async with AsyncClient(transport=transport, base_url="http://test") as ac:
-        resp = await ac.post("/auth/refresh", json={"refresh_token": refresh})
+    resp = await client.post("/auth/refresh", json={"refresh_token": refresh})
     assert resp.status_code == 200
     assert resp.json()["access_token"]
 

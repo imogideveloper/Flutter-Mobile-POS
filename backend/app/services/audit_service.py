@@ -19,9 +19,11 @@ async def catat_audit(
     record_id: uuid.UUID | None = None,
     data_lama: dict[str, Any] | None = None,
     data_baru: dict[str, Any] | None = None,
+    admin_id: uuid.UUID | None = None,
 ) -> None:
     db.add(
         AuditLog(
+            admin_id=admin_id,
             toko_id=toko_id,
             pengguna_id=pengguna_id,
             aksi=aksi,

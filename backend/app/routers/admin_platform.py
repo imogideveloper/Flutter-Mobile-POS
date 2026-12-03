@@ -6,7 +6,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.admin_auth import verifikasi_admin
+from app.core.admin_auth import butuh_izin_admin
+from app.core.izin_admin import IZIN_PLATFORM_UBAH, IZIN_USAHA_LIHAT
 from app.core.db import get_db
 from app.services.platform_service import (
     DEFAULT_TRIAL_NOTIFIKASI_HARI,
@@ -16,9 +17,7 @@ from app.services.platform_service import (
     simpan_int,
 )
 
-router = APIRouter(
-    prefix="/admin/pengaturan-platform", tags=["admin"], dependencies=[Depends(verifikasi_admin)]
-)
+router = APIRouter(prefix="/admin/pengaturan-platform", tags=["admin"])
 
 
 class PengaturanPlatformOut(BaseModel):
@@ -40,12 +39,16 @@ async def _baca(db: AsyncSession) -> PengaturanPlatformOut:
     )
 
 
-@router.get("", response_model=PengaturanPlatformOut)
+@router.get(
+    "", response_model=PengaturanPlatformOut, dependencies=[Depends(butuh_izin_admin(IZIN_USAHA_LIHAT))]
+)
 async def ambil(db: AsyncSession = Depends(get_db)) -> PengaturanPlatformOut:
     return await _baca(db)
 
 
-@router.put("", response_model=PengaturanPlatformOut)
+@router.put(
+    "", response_model=PengaturanPlatformOut, dependencies=[Depends(butuh_izin_admin(IZIN_PLATFORM_UBAH))]
+)
 async def ubah(body: PengaturanPlatformIn, db: AsyncSession = Depends(get_db)) -> PengaturanPlatformOut:
     if body.usia_akun_bulan is None and body.trial_notifikasi_hari is None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Isi minimal satu pengaturan")

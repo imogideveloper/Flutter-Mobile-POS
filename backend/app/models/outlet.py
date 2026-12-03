@@ -4,7 +4,7 @@ pengaturan_outlet, perangkat."""
 import uuid
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base
@@ -39,6 +39,10 @@ class Toko(Base, UUIDPkMixin, TimestampMixin):
     zona_waktu: Mapped[str] = mapped_column(String(50), default="Asia/Jakarta")
     mata_uang: Mapped[str] = mapped_column(String(3), default="IDR")
     pengaturan_fitur: Mapped[dict] = mapped_column(JSONB_PORTABLE, default=dict)
+    # aktif / diblokir (diatur superadmin Imogi; lihat app/services/status_usaha.py)
+    status: Mapped[str] = mapped_column(String(10), default="aktif", server_default="aktif")
+    catatan_status: Mapped[str | None] = mapped_column(Text, nullable=True)
+    diblokir_pada: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class Langganan(Base, UUIDPkMixin, TimestampMixin):

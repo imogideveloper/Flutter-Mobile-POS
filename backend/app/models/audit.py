@@ -35,6 +35,8 @@ class AuditLog(Base, UUIDPkMixin, CreatedAtOnlyMixin):
     toko_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("toko.id"), nullable=True)
     pengguna_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("pengguna.id"), nullable=True)
     perangkat_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("perangkat.id"), nullable=True)
+    # Diisi bila aksinya dilakukan akun Administrator Imogi (bukan karyawan toko).
+    admin_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("akun_admin.id"), nullable=True)
     aksi: Mapped[str] = mapped_column(String(30))  # create, update, delete, void, login, approve
     tabel: Mapped[str | None] = mapped_column(String(50), nullable=True)
     record_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
