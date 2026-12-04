@@ -450,8 +450,10 @@ class _PengaturanOutletStrukPageState extends ConsumerState<PengaturanOutletStru
                         onChanged: (v) => setState(() => _pakaiNomorAntrean = v),
                       ),
                     ),
-                    if (_pakaiNomorAntrean)
+                    if (_pakaiNomorAntrean) ...[
+                      const SizedBox(height: AppSpacing.sm),
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(
                             child: TextField(
@@ -462,7 +464,8 @@ class _PengaturanOutletStrukPageState extends ConsumerState<PengaturanOutletStru
                               inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]'))],
                               decoration: const InputDecoration(
                                 labelText: 'Awalan nomor',
-                                helperText: 'Contoh: A menjadi A-001',
+                                helperText: 'A jadi A-001',
+                                helperMaxLines: 2,
                                 counterText: '',
                               ),
                             ),
@@ -476,12 +479,15 @@ class _PengaturanOutletStrukPageState extends ConsumerState<PengaturanOutletStru
                               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                               decoration: const InputDecoration(
                                 labelText: 'Mulai dari angka',
-                                helperText: 'Dipakai tiap hari baru',
+                                helperText: 'Diulang tiap hari',
+                                helperMaxLines: 2,
                               ),
                             ),
                           ),
                         ],
                       ),
+                      const SizedBox(height: AppSpacing.lg),
+                    ],
                     TextField(
                       key: const Key('pengaturanOutletForm.batasMargin'),
                       controller: _batasMarginController,
