@@ -49,3 +49,56 @@ export type Karyawan = {
 }
 
 export type Peran = { id: string; nama: string; is_system: boolean }
+
+export type LabaRugi = {
+  penjualan_kotor: Desimal
+  diskon: Desimal
+  penjualan_bersih: Desimal
+  hpp: Desimal
+  laba_kotor: Desimal
+  biaya_operasional: { kategori: string; total: Desimal }[]
+  total_biaya_operasional: Desimal
+  laba_bersih: Desimal
+  belanja_bahan: Desimal
+  pajak_dipungut: Desimal
+  service_charge: Desimal
+  service_charge_dibagikan: Desimal
+  jumlah_transaksi: number
+}
+
+export type RekapPajak = {
+  baris: { nama: string; tipe: 'pajak' | 'service'; persen: Desimal; jumlah_transaksi: number; total: Desimal }[]
+  total_pajak: Desimal
+  total_service: Desimal
+  jumlah_transaksi: number
+}
+
+export type LanggananSaya = {
+  paket_id: string
+  paket_nama: string
+  status: string
+  periode: string
+  jumlah_outlet: number
+  mulai: string
+  berakhir: string | null
+  pemakaian: { outlet: number; pengguna: number; produk: number }
+  paket_efektif_nama: string | null
+  trial_aktif: boolean
+  trial_berakhir: string | null
+  trial_hari_tersisa: number | null
+}
+
+export type PaketLangganan = {
+  id: string
+  nama: string
+  urutan: number
+  harga_bulanan: Desimal
+  harga_tahunan: Desimal | null
+  maks_outlet: number | null
+  maks_pengguna: number | null
+  maks_produk: number | null
+  kode_fitur: string[]
+  nama_fitur: Record<string, string>
+}
+
+export type CheckoutQris = { id: string; qr_string: string; jumlah_bayar: Desimal; status: string }

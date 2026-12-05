@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
 import { api } from './api'
 import { batasRentang, tzMenit, type Rentang } from './format'
-import type { Piutang, ProdukTerlaris, RingkasanPenjualan } from '../types'
+import type { LabaRugi, Piutang, ProdukTerlaris, RekapPajak, RingkasanPenjualan } from '../types'
 
 type Filter = {
   rentang: Rentang
@@ -54,5 +54,21 @@ export function usePiutang() {
   return useQuery({
     queryKey: ['piutang', outletId],
     queryFn: () => api<Piutang>('/laporan/piutang', { query: { outlet_id: outletId } }),
+  })
+}
+
+export function useLabaRugi() {
+  const { rentang, outletId } = useFilter()
+  return useQuery({
+    queryKey: ['laba-rugi', rentang, outletId],
+    queryFn: () => api<LabaRugi>('/laporan/laba-rugi', { query: parameter(rentang, outletId) }),
+  })
+}
+
+export function useRekapPajak() {
+  const { rentang, outletId } = useFilter()
+  return useQuery({
+    queryKey: ['rekap-pajak', rentang, outletId],
+    queryFn: () => api<RekapPajak>('/laporan/rekap-pajak', { query: parameter(rentang, outletId) }),
   })
 }

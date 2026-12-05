@@ -1,20 +1,22 @@
 import clsx from 'clsx'
-import { BarChart3, Home, LogOut, Menu, Trophy, Users, X, type LucideIcon } from 'lucide-react'
+import { BarChart3, CreditCard, Home, Landmark, LogOut, Menu, Trophy, Users, X, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { daftarRentang } from '../lib/format'
 import { useFilter } from '../lib/filter'
 
-const menu: { ke: string; label: string; ikon: LucideIcon; ujung?: boolean }[] = [
+const menu: { ke: string; label: string; ikon: LucideIcon; ujung?: boolean; izin?: string }[] = [
   { ke: '/', label: 'Beranda', ikon: Home, ujung: true },
   { ke: '/penjualan', label: 'Penjualan', ikon: BarChart3 },
   { ke: '/produk', label: 'Produk terlaris', ikon: Trophy },
+  { ke: '/keuangan', label: 'Keuangan', ikon: Landmark, izin: 'laporan.keuangan' },
   { ke: '/karyawan', label: 'Karyawan', ikon: Users },
+  { ke: '/langganan', label: 'Paket langganan', ikon: CreditCard },
 ]
 
 export function Layout() {
-  const { sesi, keluar } = useAuth()
+  const { sesi, keluar, boleh } = useAuth()
   const { rentang, setRentang, outletId, setOutletId } = useFilter()
   const [terbuka, setTerbuka] = useState(false)
 
@@ -44,7 +46,7 @@ export function Layout() {
           </div>
         </div>
         <nav className="flex-1 space-y-1 px-3 py-2">
-          {menu.map(({ ke, label, ikon: Ikon, ujung }) => (
+          {menu.filter((m) => !m.izin || boleh(m.izin)).map(({ ke, label, ikon: Ikon, ujung }) => (
             <NavLink
               key={ke}
               to={ke}

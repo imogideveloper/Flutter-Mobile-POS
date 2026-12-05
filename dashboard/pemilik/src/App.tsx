@@ -7,6 +7,8 @@ import { AuthProvider, useAuth } from './lib/auth'
 import { FilterProvider } from './lib/filter'
 import { Beranda } from './pages/Beranda'
 import { Karyawan } from './pages/Karyawan'
+import { Keuangan } from './pages/Keuangan'
+import { Langganan } from './pages/Langganan'
 import { Masuk } from './pages/Masuk'
 import { Penjualan } from './pages/Penjualan'
 import { ProdukTerlaris } from './pages/ProdukTerlaris'
@@ -41,6 +43,8 @@ export default function App() {
                 <Route path="penjualan" element={<Penjualan />} />
                 <Route path="produk" element={<ProdukTerlaris />} />
                 <Route path="karyawan" element={<Karyawan />} />
+                <Route path="keuangan" element={<Keuangan />} />
+                <Route path="langganan" element={<Langganan />} />
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
