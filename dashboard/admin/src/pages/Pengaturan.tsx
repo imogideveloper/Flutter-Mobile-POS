@@ -15,10 +15,12 @@ export function Pengaturan() {
   })
   const [bulan, setBulan] = useState('')
   const [hari, setHari] = useState('')
+  const [versi, setVersi] = useState('')
   useEffect(() => {
     if (data) {
       setBulan(String(data.usia_akun_bulan))
       setHari(String(data.trial_notifikasi_hari))
+      setVersi(data.versi_minimum_app ?? '')
     }
   }, [data])
   const bolehUbah = boleh('platform.ubah')
@@ -26,7 +28,7 @@ export function Pengaturan() {
     mutationFn: () =>
       api<PengaturanPlatform>('/admin/pengaturan-platform', {
         method: 'PUT',
-        body: { usia_akun_bulan: Number(bulan), trial_notifikasi_hari: Number(hari) },
+        body: { usia_akun_bulan: Number(bulan), trial_notifikasi_hari: Number(hari), versi_minimum_app: versi.trim() },
       }),
     onSuccess: () => {
       toast.success('Pengaturan disimpan')
@@ -36,7 +38,8 @@ export function Pengaturan() {
     },
     onError: (e: Error) => toast.error(e.message),
   })
-  const sah = bulan !== '' && Number(bulan) >= 0 && Number(bulan) <= 120 && hari !== '' && Number(hari) >= 1 && Number(hari) <= 365
+  const versiSah = /^(\d+(\.\d+){0,3})?$/.test(versi.trim())
+  const sah = bulan !== '' && Number(bulan) >= 0 && Number(bulan) <= 120 && hari !== '' && Number(hari) >= 1 && Number(hari) <= 365 && versiSah
   return (
     <div className="muncul max-w-xl">
       <KepalaHalaman judul="Pengaturan platform" isi="Berlaku untuk semua usaha." />
@@ -57,6 +60,20 @@ export function Pengaturan() {
             value={hari}
             onChange={(e) => setHari(e.target.value)}
             disabled={!bolehUbah}
+          />
+          <div className="border-t border-line pt-4">
+            <h2 className="font-bold text-navy-900">Versi aplikasi kasir</h2>
+            <p className="text-sm text-muted">
+              Versi terendah yang boleh dipakai, misalnya 1.2.0. Kosongkan bila tanpa batas. Aplikasi kasir membaca angka ini saat dibuka.
+            </p>
+          </div>
+          <Isian
+            label="Versi minimum"
+            placeholder="1.2.0"
+            value={versi}
+            onChange={(e) => setVersi(e.target.value)}
+            disabled={!bolehUbah}
+            galat={versiSah ? undefined : 'Gunakan angka dipisah titik, mis. 1.2.0'}
           />
           {bolehUbah ? (
             <Tombol disabled={!sah || simpan.isPending} onClick={() => simpan.mutate()}>

@@ -134,3 +134,5 @@ export type Transaksi = {
   sisa_tagihan: Desimal
   alasan_void: string | null
 }
+
+export type Pengumuman = { id: string; judul: string; isi: string; tingkat: 'info' | 'penting' }

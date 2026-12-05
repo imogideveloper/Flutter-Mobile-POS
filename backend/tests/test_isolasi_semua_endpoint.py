@@ -87,6 +87,8 @@ ROUTE_DIKECUALIKAN: dict[tuple[str, str], str] = {
     ("PATCH", "/admin/langganan/{langganan_id}"): _ALASAN_ADMIN,
     ("GET", "/admin/pembayaran"): _ALASAN_ADMIN,
     ("POST", "/admin/pembayaran/{permintaan_id}/cek-status"): _ALASAN_ADMIN,
+    ("PATCH", "/admin/pengumuman/{pengumuman_id}"): _ALASAN_ADMIN,
+    ("DELETE", "/admin/pengumuman/{pengumuman_id}"): _ALASAN_ADMIN,
     ("PATCH", "/dapur/pesanan/{pesanan_id}/status"): (
         "Butuh setup kompleks (toko paket Bisnis + fitur tiket_dapur + "
         "stasiun_dapur + kategori tertaut + checkout sungguhan) hanya utk "

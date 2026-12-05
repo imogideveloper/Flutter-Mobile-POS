@@ -1,11 +1,43 @@
-import { AlertCircle, Clock, CreditCard, TrendingUp } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { AlertCircle, Clock, CreditCard, Megaphone, TrendingUp, X } from 'lucide-react'
+import { useState } from 'react'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Galat, Kartu, KartuAngka, Kerangka } from '../components/ui'
+import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { fPersen, fRupiah, fTanggalPendek, num } from '../lib/format'
 import { usePenjualan, usePiutang, useProdukTerlaris } from '../lib/filter'
+import type { Pengumuman } from '../types'
 
 const warna = ['#061a40', '#f2a93b', '#1e3a7b', '#d98f20', '#5ab89a', '#9aa3b5']
+
+/** Pengumuman dari tim imogi POS (perawatan, fitur baru). Bisa ditutup untuk sesi ini. */
+function PengumumanDariImogi() {
+  const [tutup, setTutup] = useState<string[]>([])
+  const { data } = useQuery({ queryKey: ['pengumuman'], queryFn: () => api<Pengumuman[]>('/pengumuman') })
+  const tampil = (data ?? []).filter((p) => !tutup.includes(p.id))
+  if (tampil.length === 0) return null
+  return (
+    <div className="space-y-2" aria-label="Pengumuman">
+      {tampil.map((p) => (
+        <div
+          key={p.id}
+          role="status"
+          className={`flex items-start gap-3 rounded-2xl border px-4 py-3 ${p.tingkat === 'penting' ? 'border-warn-fg/30 bg-warn-bg text-warn-fg' : 'border-navy-100 bg-navy-50 text-navy-800'}`}
+        >
+          <Megaphone size={18} className="mt-0.5 shrink-0" />
+          <div className="min-w-0 flex-1 text-sm">
+            <p className="font-semibold">{p.judul}</p>
+            <p className="whitespace-pre-line">{p.isi}</p>
+          </div>
+          <button aria-label={`Tutup pengumuman ${p.judul}`} className="shrink-0 rounded-full p-1 hover:bg-black/5" onClick={() => setTutup([...tutup, p.id])}>
+            <X size={16} />
+          </button>
+        </div>
+      ))}
+    </div>
+  )
+}
 
 function sapaan() {
   const jam = new Date().getHours()
@@ -37,6 +69,8 @@ export function Beranda() {
             : 'Memuat penjualan...'}
         </p>
       </div>
+
+      <PengumumanDariImogi />
 
       {penjualan.error && <Galat pesan={penjualan.error.message} ulangi={() => penjualan.refetch()} />}
 

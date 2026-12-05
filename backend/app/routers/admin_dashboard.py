@@ -419,3 +419,77 @@ async def statistik(db: AsyncSession = Depends(get_db)) -> StatistikOut:
             for w, an, a, tid, tn in aktivitas
         ],
     )
+
+
+# ---- Kesehatan sinkron: perangkat yang lama tidak mengirim data ke server ----
+
+BATAS_SINKRON_LAMA_HARI = 3
+BATAS_SINKRON_SANGAT_LAMA_HARI = 14
+
+
+class SinkronPerangkat(BaseModel):
+    toko_id: str
+    toko_nama: str
+    perangkat_id: str
+    nama: str
+    platform: str | None
+    versi_app: str | None
+    terakhir_sync: datetime | None
+    hari_sejak_sync: int | None
+    status: str  # normal | lama | sangat_lama | belum
+
+
+class SinkronOut(BaseModel):
+    normal: int
+    lama: int
+    sangat_lama: int
+    belum: int
+    perangkat: list[SinkronPerangkat]
+
+
+def _utc_atau_none(waktu: datetime | None) -> datetime | None:
+    if waktu is None:
+        return None
+    return waktu if waktu.tzinfo else waktu.replace(tzinfo=UTC)
+
+
+@router.get("/sinkron", response_model=SinkronOut)
+async def kesehatan_sinkron(
+    hanya_masalah: bool = Query(default=False), db: AsyncSession = Depends(get_db)
+) -> SinkronOut:
+    """Perangkat aktif beserta kondisi sinkronnya. Perangkat baru (kurang dari sehari) yang belum
+    sinkron belum dianggap masalah."""
+    sekarang = datetime.now(UTC)
+    baris = (
+        await db.execute(
+            select(Perangkat, Toko.nama)
+            .join(Toko, Toko.id == Perangkat.toko_id)
+            .where(Perangkat.aktif.is_(True), Toko.deleted_at.is_(None))
+        )
+    ).all()
+    urutan = {"sangat_lama": 0, "belum": 1, "lama": 2, "normal": 3}
+    hitung = {"normal": 0, "lama": 0, "sangat_lama": 0, "belum": 0}
+    hasil: list[SinkronPerangkat] = []
+    for d, toko_nama in baris:
+        terakhir = _utc_atau_none(d.terakhir_sync)
+        hari = None if terakhir is None else max(0, (sekarang - terakhir).days)
+        if terakhir is None:
+            umur = (sekarang - (_utc_atau_none(d.created_at) or sekarang)).days
+            status_ = "belum" if umur >= 1 else "normal"
+        elif hari >= BATAS_SINKRON_SANGAT_LAMA_HARI:
+            status_ = "sangat_lama"
+        elif hari >= BATAS_SINKRON_LAMA_HARI:
+            status_ = "lama"
+        else:
+            status_ = "normal"
+        hitung[status_] += 1
+        if hanya_masalah and status_ == "normal":
+            continue
+        hasil.append(
+            SinkronPerangkat(
+                toko_id=str(d.toko_id), toko_nama=toko_nama, perangkat_id=str(d.id), nama=d.nama, platform=d.platform,
+                versi_app=d.versi_app, terakhir_sync=d.terakhir_sync, hari_sejak_sync=hari, status=status_,
+            )
+        )
+    hasil.sort(key=lambda x: (urutan[x.status], -(x.hari_sejak_sync or 0), x.toko_nama))
+    return SinkronOut(**hitung, perangkat=hasil[:200])

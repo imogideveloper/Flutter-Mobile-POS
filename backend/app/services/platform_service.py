@@ -30,3 +30,21 @@ async def simpan_int(db: AsyncSession, kunci: str, nilai: int) -> None:
     else:
         baris.nilai = str(nilai)
     await db.commit()
+
+
+# Versi aplikasi kasir terendah yang boleh dipakai (mis. "1.2.0"); kosong = tanpa batas.
+KUNCI_VERSI_MINIMUM = "versi_minimum_app"
+
+
+async def ambil_teks(db: AsyncSession, kunci: str) -> str | None:
+    baris = await db.get(PengaturanPlatform, kunci)
+    return baris.nilai if baris is not None and baris.nilai else None
+
+
+async def simpan_teks(db: AsyncSession, kunci: str, nilai: str) -> None:
+    baris = await db.get(PengaturanPlatform, kunci)
+    if baris is None:
+        db.add(PengaturanPlatform(kunci=kunci, nilai=nilai))
+    else:
+        baris.nilai = nilai
+    await db.commit()

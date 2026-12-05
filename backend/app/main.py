@@ -14,6 +14,7 @@ from app.routers import (
     admin_paket,
     auth_web,
     admin_pembayaran,
+    admin_pengumuman,
     absensi,
     admin_auth,
     admin_dashboard,
@@ -142,6 +143,7 @@ app.include_router(admin_usaha_kelola.router)
 app.include_router(admin_paket.router)
 app.include_router(auth_web.router)
 app.include_router(admin_pembayaran.router)
+app.include_router(admin_pengumuman.router)
 app.include_router(admin_auth.router)
 app.include_router(admin_dashboard.router)
 app.include_router(admin_platform.router)

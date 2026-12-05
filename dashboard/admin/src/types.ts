@@ -178,4 +178,28 @@ export type AkunAdmin = {
   terakhir_login: string | null
 }
 
-export type PengaturanPlatform = { usia_akun_bulan: number; trial_notifikasi_hari: number }
+export type PengaturanPlatform = { usia_akun_bulan: number; trial_notifikasi_hari: number; versi_minimum_app: string | null }
+
+export type SinkronPerangkat = {
+  toko_id: string
+  toko_nama: string
+  perangkat_id: string
+  nama: string
+  platform: string | null
+  versi_app: string | null
+  terakhir_sync: string | null
+  hari_sejak_sync: number | null
+  status: 'normal' | 'lama' | 'sangat_lama' | 'belum'
+}
+
+export type Sinkron = { normal: number; lama: number; sangat_lama: number; belum: number; perangkat: SinkronPerangkat[] }
+
+export type Pengumuman = {
+  id: string
+  judul: string
+  isi: string
+  tingkat: 'info' | 'penting'
+  berlaku_dari: string
+  berlaku_sampai: string | null
+  aktif: boolean
+}

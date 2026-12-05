@@ -58,6 +58,8 @@ function pasang(opsi: { kodeBenar?: string } = {}) {
           ],
         })
       }
+      if (u.pathname === '/pengumuman')
+        return ok([{ id: 'n1', judul: 'Perawatan server', isi: 'Sabtu malam', tingkat: 'penting' }])
       if (u.pathname === '/laporan/penjualan') return ok(penjualan)
       if (u.pathname === '/laporan/produk-terlaris') return ok([{ produk_id: 'x', nama_produk: 'Kopi Susu', qty: '40', total: '800000' }])
       if (u.pathname === '/laporan/piutang') return ok({ total_piutang: '150000', jumlah_pelanggan: 2, jumlah_lewat_jatuh_tempo: 1 })
@@ -139,6 +141,9 @@ describe('beranda pemilik', () => {
 
   it('menampilkan angka penjualan dan produk terlaris dari server', async () => {
     await masukDulu()
+    expect(await screen.findByText('Perawatan server')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Tutup pengumuman/ }))
+    expect(screen.queryByText('Perawatan server')).not.toBeInTheDocument()
     expect(await screen.findByText(/25 transaksi dengan penjualan bersih/)).toBeInTheDocument()
     expect(await screen.findByText('Kopi Susu')).toBeInTheDocument()
     expect(screen.getByText(/Selamat (pagi|siang|sore|malam), Rina/)).toBeInTheDocument()

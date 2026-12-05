@@ -3,6 +3,8 @@ import {
   Building2,
   CreditCard,
   History,
+  Megaphone,
+  Activity,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -29,6 +31,13 @@ const kelompok: { judul: string; butir: Butir[] }[] = [
       { ke: '/paket', label: 'Paket', ikon: Package },
       { ke: '/langganan', label: 'Langganan', ikon: CreditCard },
       { ke: '/pembayaran', label: 'Pembayaran', ikon: ReceiptText },
+    ],
+  },
+  {
+    judul: 'Operasional',
+    butir: [
+      { ke: '/sinkron', label: 'Kesehatan sinkron', ikon: Activity },
+      { ke: '/pengumuman', label: 'Pengumuman', ikon: Megaphone },
     ],
   },
   {

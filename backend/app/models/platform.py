@@ -36,3 +36,17 @@ class AkunAdmin(Base, UUIDPkMixin, TimestampMixin):
     # superadmin / dukungan / pembaca - lihat app/core/izin_admin.py
     peran: Mapped[str] = mapped_column(String(20), default="superadmin", server_default="superadmin")
     dibuat_oleh: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("akun_admin.id"), nullable=True)
+
+
+class Pengumuman(Base, UUIDPkMixin, TimestampMixin):
+    """Pesan dari admin Imogi untuk semua usaha (mis. jadwal perawatan, fitur baru)."""
+
+    __tablename__ = "pengumuman"
+
+    judul: Mapped[str] = mapped_column(String(150))
+    isi: Mapped[str] = mapped_column(Text)
+    tingkat: Mapped[str] = mapped_column(String(10), default="info")  # info | penting
+    berlaku_dari: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    berlaku_sampai: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    aktif: Mapped[bool] = mapped_column(Boolean, default=True)
+    dibuat_oleh: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("akun_admin.id"), nullable=True)

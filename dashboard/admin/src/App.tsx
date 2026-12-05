@@ -12,6 +12,8 @@ import { PaketDaftar } from './pages/Paket'
 import { PaketDetail } from './pages/PaketDetail'
 import { PembayaranDaftar } from './pages/Pembayaran'
 import { Pengaturan } from './pages/Pengaturan'
+import { Pengumuman } from './pages/Pengumuman'
+import { Sinkron } from './pages/Sinkron'
 import { Ringkasan } from './pages/Ringkasan'
 import { Usaha } from './pages/Usaha'
 import { UsahaDetail } from './pages/UsahaDetail'
@@ -70,6 +72,8 @@ export default function App() {
                   </Izin>
                 }
               />
+              <Route path="sinkron" element={<Sinkron />} />
+              <Route path="pengumuman" element={<Pengumuman />} />
               <Route path="pengaturan" element={<Pengaturan />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
