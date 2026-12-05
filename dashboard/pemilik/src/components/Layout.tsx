@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { BarChart3, CreditCard, Home, Landmark, LogOut, Menu, Trophy, Users, X, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { daftarRentang } from '../lib/format'
 import { useFilter } from '../lib/filter'
@@ -19,6 +19,9 @@ export function Layout() {
   const { sesi, keluar, boleh } = useAuth()
   const { rentang, setRentang, outletId, setOutletId } = useFilter()
   const [terbuka, setTerbuka] = useState(false)
+  // Periode dan outlet hanya berlaku untuk laporan, bukan untuk daftar karyawan atau paket.
+  const { pathname } = useLocation()
+  const tampilFilter = ['/', '/penjualan', '/produk', '/keuangan'].includes(pathname)
 
   return (
     <div className="min-h-full lg:flex">
@@ -78,6 +81,7 @@ export function Layout() {
 
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 lg:py-8">
         <div className="mx-auto max-w-6xl">
+          {tampilFilter && (
           <div className="mb-6 flex flex-wrap items-center gap-3">
             <div role="group" aria-label="Periode" className="flex flex-wrap gap-1.5 rounded-full border border-line bg-white p-1 shadow-card">
               {daftarRentang.map((r) => (
@@ -110,6 +114,7 @@ export function Layout() {
               </select>
             )}
           </div>
+          )}
           <Outlet />
         </div>
       </main>
