@@ -290,13 +290,19 @@ async def kebutuhan_fitur_toko(db: AsyncSession, toko_id: uuid.UUID) -> dict[str
 async def label_paket_toko(db: AsyncSession, toko_id: uuid.UUID) -> str:
     """Label paket yang ditampilkan di HP (kepala menu samping): "Free trial", "Langganan", atau
     nama paket terendah ("Gratis"). Satu harga langganan (2026-12-01): nama tingkat internal
-    seperti "Enterprise" tidak lagi ditampilkan ke pelanggan."""
+    seperti "Enterprise" tidak lagi ditampilkan ke pelanggan.
 
+    Langganan BERBAYAR dicek duluan, baru trial - toko yang bayar saat trial masih jalan
+    tetap harus kelihatan "Langganan" (bukan ketutup "Free trial"), supaya pembayarannya
+    tidak terasa sia-sia di mata pemilik toko. SENGAJA pakai `paket_aktif_toko` (langganan
+    SUNGGUHAN), bukan `paket_efektif` - yang terakhir ikut naik ke paket tertinggi selama
+    trial, jadi tidak bisa dipakai membedakan "beneran bayar" dari "cuma lagi trial"."""
+
+    aktif = await paket_aktif_toko(db, toko_id)
+    terendah = await paket_terendah(db)
+    if aktif is not None and terendah is not None and aktif.urutan > terendah.urutan:
+        return "Langganan"
     trial = await trial_toko(db, toko_id)
     if trial is not None and trial.aktif:
         return "Free trial"
-    efektif = await paket_efektif(db, toko_id)
-    terendah = await paket_terendah(db)
-    if terendah is not None and efektif.urutan > terendah.urutan:
-        return "Langganan"
     return "Gratis"

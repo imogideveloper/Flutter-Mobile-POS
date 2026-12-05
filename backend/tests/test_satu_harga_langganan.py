@@ -90,10 +90,13 @@ async def test_label_paket_untuk_hp_tidak_menyebut_nama_tingkat(db_session: Asyn
 
     assert await label_paket_toko(db_session, toko_a.toko.id) == "Gratis"
 
+    # Trial saja (belum bayar) - trial yang menentukan label.
+    await simpan_int(db_session, KUNCI_USIA_AKUN_BULAN, 4)
+    assert await label_paket_toko(db_session, toko_a.toko.id) == "Free trial"
+
+    # Bayar SAAT trial masih jalan - langganan berbayar menang (toko yang sudah
+    # bayar tidak boleh kelihatan masih "Free trial" cuma karena trial belum habis).
     lg = await _langganan(db_session, toko_a.toko.id)
     lg.paket_id = (await _paket(db_session, "Bisnis")).id
     await db_session.commit()
     assert await label_paket_toko(db_session, toko_a.toko.id) == "Langganan"
-
-    await simpan_int(db_session, KUNCI_USIA_AKUN_BULAN, 4)
-    assert await label_paket_toko(db_session, toko_a.toko.id) == "Free trial"
