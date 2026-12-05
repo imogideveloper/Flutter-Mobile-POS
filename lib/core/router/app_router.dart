@@ -7,6 +7,7 @@ import '../../features/auth/presentation/pages/auth_gate_page.dart';
 import '../../features/auth/presentation/pages/pengguna_form_page.dart';
 import '../../features/admin/presentation/pages/admin_dashboard_page.dart';
 import '../../features/admin/presentation/pages/admin_login_page.dart';
+import '../../features/admin/presentation/pages/admin_usaha_detail_page.dart';
 import '../../features/auth/presentation/pages/pengguna_list_page.dart';
 import '../../features/auth/presentation/pages/peran_page.dart';
 import '../../features/laporan/presentation/pages/laporan_page.dart';
@@ -96,6 +97,11 @@ GoRouter _buildRouter() => GoRouter(
       path: '/admin',
       redirect: (context, state) => kModePengembang ? null : '/',
       builder: (context, state) => const AdminDashboardPage(),
+    ),
+    GoRoute(
+      path: '/admin/usaha/:id',
+      redirect: (context, state) => kModePengembang ? null : '/',
+      builder: (context, state) => AdminUsahaDetailPage(idUsaha: state.pathParameters['id']!),
     ),
 
     // Bottom-nav shell: 5 tab. Sengaja TIDAK pakai StatefulShellRoute.indexedStack

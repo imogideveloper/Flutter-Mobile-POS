@@ -130,6 +130,7 @@ class UsahaAdmin {
     required this.jumlahPengguna,
     required this.jumlahOutlet,
     required this.terakhirSync,
+    this.status = 'aktif',
   });
 
   factory UsahaAdmin.fromJson(Map<String, dynamic> j) => UsahaAdmin(
@@ -150,6 +151,7 @@ class UsahaAdmin {
         jumlahPengguna: (j['jumlah_pengguna'] as num).toInt(),
         jumlahOutlet: (j['jumlah_outlet'] as num).toInt(),
         terakhirSync: j['terakhir_sync'] == null ? null : DateTime.parse(j['terakhir_sync'] as String).toLocal(),
+        status: (j['status'] as String?) ?? 'aktif',
       );
 
   final String id;
@@ -169,6 +171,9 @@ class UsahaAdmin {
   final int jumlahPengguna;
   final int jumlahOutlet;
   final DateTime? terakhirSync;
+  final String status;
+
+  bool get diblokir => status == 'diblokir';
 }
 
 /// Status pengembangan satu fitur IMOGI.
@@ -241,4 +246,132 @@ List<RingkasanModul> kelompokkanPerModul(List<FiturAdmin> daftar) {
     peta.putIfAbsent(f.modul, () => []).add(f);
   }
   return [for (final e in peta.entries) RingkasanModul(modul: e.key, fitur: e.value)];
+}
+
+/// Pengguna (karyawan) di detail usaha - respons `/admin/usaha/{id}`.
+class PenggunaUsaha {
+  const PenggunaUsaha({
+    required this.id,
+    required this.nama,
+    required this.peran,
+    required this.noHp,
+    required this.aktif,
+    required this.punyaPin,
+  });
+
+  factory PenggunaUsaha.fromJson(Map<String, dynamic> j) => PenggunaUsaha(
+        id: j['id'] as String,
+        nama: j['nama'] as String,
+        peran: j['peran'] as String?,
+        noHp: j['no_hp'] as String?,
+        aktif: j['aktif'] as bool,
+        punyaPin: j['punya_pin'] as bool,
+      );
+
+  final String id;
+  final String nama;
+  final String? peran;
+  final String? noHp;
+  final bool aktif;
+  final bool punyaPin;
+}
+
+class OutletUsaha {
+  const OutletUsaha({required this.id, required this.kode, required this.nama, required this.aktif});
+
+  factory OutletUsaha.fromJson(Map<String, dynamic> j) =>
+      OutletUsaha(id: j['id'] as String, kode: j['kode'] as String, nama: j['nama'] as String, aktif: j['aktif'] as bool);
+
+  final String id;
+  final String kode;
+  final String nama;
+  final bool aktif;
+}
+
+class PerangkatUsaha {
+  const PerangkatUsaha({
+    required this.id,
+    required this.nama,
+    required this.platform,
+    required this.versiApp,
+    required this.aktif,
+    required this.terakhirSync,
+  });
+
+  factory PerangkatUsaha.fromJson(Map<String, dynamic> j) => PerangkatUsaha(
+        id: j['id'] as String,
+        nama: j['nama'] as String,
+        platform: j['platform'] as String?,
+        versiApp: j['versi_app'] as String?,
+        aktif: j['aktif'] as bool,
+        terakhirSync: j['terakhir_sync'] == null ? null : DateTime.parse(j['terakhir_sync'] as String).toLocal(),
+      );
+
+  final String id;
+  final String nama;
+  final String? platform;
+  final String? versiApp;
+  final bool aktif;
+  final DateTime? terakhirSync;
+}
+
+/// Detail satu usaha untuk admin (respons `/admin/usaha/{id}`).
+class DetailUsaha {
+  const DetailUsaha({
+    required this.id,
+    required this.nama,
+    required this.jenisUsaha,
+    required this.pemilikNama,
+    required this.email,
+    required this.noHp,
+    required this.alamat,
+    required this.status,
+    required this.catatanStatus,
+    required this.diblokirPada,
+    required this.terdaftar,
+    required this.pengguna,
+    required this.outlet,
+    required this.perangkat,
+    required this.langgananStatus,
+    required this.langgananBerakhir,
+  });
+
+  factory DetailUsaha.fromJson(Map<String, dynamic> j) => DetailUsaha(
+        id: j['id'] as String,
+        nama: j['nama'] as String,
+        jenisUsaha: j['jenis_usaha'] as String?,
+        pemilikNama: j['pemilik_nama'] as String?,
+        email: j['email'] as String?,
+        noHp: j['no_hp'] as String?,
+        alamat: j['alamat'] as String?,
+        status: j['status'] as String,
+        catatanStatus: j['catatan_status'] as String?,
+        diblokirPada: j['diblokir_pada'] == null ? null : DateTime.parse(j['diblokir_pada'] as String).toLocal(),
+        terdaftar: DateTime.parse(j['terdaftar'] as String).toLocal(),
+        pengguna: [for (final e in j['pengguna'] as List) PenggunaUsaha.fromJson(e as Map<String, dynamic>)],
+        outlet: [for (final e in j['outlet'] as List) OutletUsaha.fromJson(e as Map<String, dynamic>)],
+        perangkat: [for (final e in j['perangkat'] as List) PerangkatUsaha.fromJson(e as Map<String, dynamic>)],
+        langgananStatus: j['langganan_status'] as String?,
+        langgananBerakhir:
+            j['langganan_berakhir'] == null ? null : DateTime.parse(j['langganan_berakhir'] as String).toLocal(),
+      );
+
+  final String id;
+  final String nama;
+  final String? jenisUsaha;
+  final String? pemilikNama;
+  final String? email;
+  final String? noHp;
+  final String? alamat;
+  final String status;
+  final String? catatanStatus;
+  final DateTime? diblokirPada;
+  final DateTime terdaftar;
+  final List<PenggunaUsaha> pengguna;
+  final List<OutletUsaha> outlet;
+  final List<PerangkatUsaha> perangkat;
+  final String? langgananStatus;
+  final DateTime? langgananBerakhir;
+
+  bool get diblokir => status == 'diblokir';
 }

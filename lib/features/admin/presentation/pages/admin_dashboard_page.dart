@@ -341,11 +341,16 @@ class _KartuUsaha extends StatelessWidget {
             : 'Trial berakhir ${_formatTanggal.format(usaha.trialBerakhir!)}');
     return AppCard(
       key: Key('adminDashboard.usaha.${usaha.id}'),
+      onTap: () => context.push('/admin/usaha/${usaha.id}'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
             Expanded(child: Text(usaha.nama, style: AppTypography.bodyEmphasis)),
+            if (usaha.diblokir) ...[
+              const AppBadge(label: 'Diblokir', variant: BadgeVariant.danger),
+              const SizedBox(width: AppSpacing.sm),
+            ],
             AppBadge(label: usaha.paket, variant: BadgeVariant.info),
           ]),
           Text(

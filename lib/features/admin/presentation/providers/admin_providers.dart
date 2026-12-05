@@ -6,11 +6,25 @@ import '../../domain/admin_data.dart';
 /// Sesi Administrator - SENGAJA hanya di memori (tidak disimpan di perangkat):
 /// tutup aplikasi = login admin lagi. Terpisah total dari sesi kasir/toko.
 class AdminSesi {
-  const AdminSesi({required this.token, required this.nama, required this.email});
+  const AdminSesi({
+    required this.token,
+    required this.nama,
+    required this.email,
+    this.peran = '',
+    this.izin = const {},
+  });
 
   final String token;
   final String nama;
   final String email;
+
+  /// superadmin / dukungan / pembaca (dari `/admin/auth/saya`).
+  final String peran;
+
+  /// Kode izin peran ini, mis. `usaha.ubah`. Server tetap memeriksa ulang; ini hanya untuk menyembunyikan tombol.
+  final Set<String> izin;
+
+  bool boleh(String kode) => izin.contains(kode);
 }
 
 class AdminSesiNotifier extends Notifier<AdminSesi?> {
@@ -27,7 +41,13 @@ class AdminSesiNotifier extends Notifier<AdminSesi?> {
     ) as Map<String, dynamic>;
     final token = hasil['access_token'] as String;
     final saya = await api.getJson(accessToken: token, path: '/admin/auth/saya') as Map<String, dynamic>;
-    state = AdminSesi(token: token, nama: saya['nama'] as String, email: saya['email'] as String);
+    state = AdminSesi(
+      token: token,
+      nama: saya['nama'] as String,
+      email: saya['email'] as String,
+      peran: (saya['peran'] as String?) ?? '',
+      izin: {for (final k in (saya['izin'] as List? ?? const [])) k as String},
+    );
   }
 
   void keluar() => state = null;
@@ -88,3 +108,77 @@ final adminFiturProvider = FutureProvider<List<FiturAdmin>>((ref) async {
   final data = await _ambil(ref, '/admin/dashboard/fitur', query: {'jenis_usaha': jenis}) as List;
   return [for (final e in data) FiturAdmin.fromJson(e as Map<String, dynamic>)];
 });
+
+/// Detail satu usaha (`/admin/usaha/{id}`).
+final adminDetailUsahaProvider = FutureProvider.family<DetailUsaha, String>((ref, id) async {
+  final data = await _ambil(ref, '/admin/usaha/$id');
+  return DetailUsaha.fromJson(data as Map<String, dynamic>);
+});
+
+/// Aksi admin pada satu usaha. Tiap aksi memuat ulang detail dan daftar usaha setelah berhasil.
+/// Melempar [BackendException] bila ditolak server (izin kurang, nama konfirmasi salah, dst).
+class AdminAksiUsaha {
+  AdminAksiUsaha(this._ref, this.idUsaha);
+
+  final Ref _ref;
+  final String idUsaha;
+
+  String get _token {
+    final sesi = _ref.read(adminSesiProvider);
+    if (sesi == null) throw StateError('Belum login administrator');
+    return sesi.token;
+  }
+
+  void _segarkan() {
+    _ref.invalidate(adminDetailUsahaProvider(idUsaha));
+    _ref.invalidate(adminUsahaProvider);
+  }
+
+  Future<void> ubah(Map<String, dynamic> data) async {
+    await _ref.read(backendApiProvider).patchJson(accessToken: _token, path: '/admin/usaha/$idUsaha', body: data);
+    _segarkan();
+  }
+
+  Future<void> blokir(String catatan) async {
+    await _ref
+        .read(backendApiProvider)
+        .postJson(accessToken: _token, path: '/admin/usaha/$idUsaha/blokir', body: {'catatan': catatan});
+    _segarkan();
+  }
+
+  Future<void> bukaBlokir() async {
+    await _ref.read(backendApiProvider).postJson(accessToken: _token, path: '/admin/usaha/$idUsaha/buka-blokir');
+    _segarkan();
+  }
+
+  Future<void> hapus(String konfirmasiNama) async {
+    final path = Uri(path: '/admin/usaha/$idUsaha', queryParameters: {'konfirmasi_nama': konfirmasiNama}).toString();
+    await _ref.read(backendApiProvider).deleteJson(accessToken: _token, path: path);
+    _ref.invalidate(adminUsahaProvider);
+  }
+
+  /// Mengembalikan PIN baru (6 angka). Tampil sekali; tidak disimpan di mana pun.
+  Future<String> resetPin(String idPengguna) async {
+    final hasil = await _ref
+        .read(backendApiProvider)
+        .postJson(accessToken: _token, path: '/admin/usaha/$idUsaha/pengguna/$idPengguna/reset-pin') as Map<String, dynamic>;
+    _segarkan();
+    return hasil['pin_baru'] as String;
+  }
+
+  Future<void> aktifkanPengguna(String idPengguna) async {
+    await _ref
+        .read(backendApiProvider)
+        .postJson(accessToken: _token, path: '/admin/usaha/$idUsaha/pengguna/$idPengguna/aktifkan');
+    _segarkan();
+  }
+
+  Future<void> keluarkanPerangkat(String idPerangkat) async {
+    await _ref
+        .read(backendApiProvider)
+        .postJson(accessToken: _token, path: '/admin/usaha/$idUsaha/perangkat/$idPerangkat/keluarkan');
+    _segarkan();
+  }
+}
+
+final adminAksiUsahaProvider = Provider.family<AdminAksiUsaha, String>((ref, id) => AdminAksiUsaha(ref, id));
