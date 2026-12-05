@@ -56,6 +56,11 @@ class Settings(BaseSettings):
     otp_expire_seconds: int = 300
     otp_provider: Literal["mock", "whatsapp", "sms"] = "mock"  # lihat app/services/otp_service.py
 
+    # --- CORS (web admin dan web pemilik di browser) ---
+    # Daftar asal yang boleh memanggil API dari browser, dipisah koma (mis. https://admin.contoh.id).
+    # Kosong = CORS mati (aplikasi HP tidak butuh CORS).
+    cors_origins: str = ""
+
     # --- Payment gateway ---
     payment_provider: Literal["mock", "midtrans", "xendit"] = "mock"
     midtrans_server_key: str = ""

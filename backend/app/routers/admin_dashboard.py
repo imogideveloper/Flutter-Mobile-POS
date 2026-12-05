@@ -276,3 +276,146 @@ async def ringkasan(
         ),
         fitur=RingkasanFitur(**hitung, uji_hp=sum(1 for f in fitur if f.uji_hp), total=len(fitur)),
     )
+
+
+# ---- Statistik untuk halaman Ringkasan: tren, pendapatan, perhatian, aktivitas ----
+
+from app.models.audit import AuditLog  # noqa: E402
+from app.models.outlet import PermintaanUpgrade  # noqa: E402
+from app.models.platform import AkunAdmin  # noqa: E402
+
+
+class BulanJumlah(BaseModel):
+    bulan: str  # "2026-12"
+    jumlah: float
+
+
+class UsahaPerhatian(BaseModel):
+    id: str
+    nama: str
+    alasan: str  # trial_berakhir | belum_sinkron | lama_tidak_sinkron | bayar_menunggu | diblokir
+    keterangan: str
+
+
+class AktivitasAdmin(BaseModel):
+    waktu: datetime
+    admin_nama: str | None
+    aksi: str
+    toko_id: str | None
+    toko_nama: str | None
+
+
+class StatistikOut(BaseModel):
+    usaha_per_bulan: list[BulanJumlah]
+    pendapatan_per_bulan: list[BulanJumlah]
+    pendapatan_total: float
+    pembayaran_menunggu: int
+    usaha_diblokir: int
+    perhatian: list[UsahaPerhatian]
+    aktivitas: list[AktivitasAdmin]
+
+
+def _daftar_bulan(n: int) -> list[str]:
+    sekarang = datetime.now(UTC)
+    tahun, bulan = sekarang.year, sekarang.month
+    hasil: list[str] = []
+    for _ in range(n):
+        hasil.append(f"{tahun:04d}-{bulan:02d}")
+        bulan -= 1
+        if bulan == 0:
+            bulan, tahun = 12, tahun - 1
+    return list(reversed(hasil))
+
+
+def _kunci_bulan(waktu: datetime) -> str:
+    return f"{waktu.year:04d}-{waktu.month:02d}"
+
+
+@router.get("/statistik", response_model=StatistikOut)
+async def statistik(db: AsyncSession = Depends(get_db)) -> StatistikOut:
+    sekarang = datetime.now(UTC)
+    bulan12 = _daftar_bulan(12)
+    bulan6 = bulan12[-6:]
+
+    toko_semua = list((await db.execute(select(Toko).where(Toko.deleted_at.is_(None)))).scalars().all())
+    per_bulan = {b: 0.0 for b in bulan12}
+    for t in toko_semua:
+        k = _kunci_bulan(t.created_at)
+        if k in per_bulan:
+            per_bulan[k] += 1
+
+    lunas = (
+        await db.execute(select(PermintaanUpgrade.jumlah_bayar, PermintaanUpgrade.updated_at).where(PermintaanUpgrade.status == "selesai"))
+    ).all()
+    pendapatan = {b: 0.0 for b in bulan6}
+    total = 0.0
+    for jumlah, waktu in lunas:
+        total += float(jumlah or 0)
+        k = _kunci_bulan(waktu)
+        if k in pendapatan:
+            pendapatan[k] += float(jumlah or 0)
+
+    menunggu = (
+        await db.execute(
+            select(PermintaanUpgrade, Toko.nama)
+            .join(Toko, Toko.id == PermintaanUpgrade.toko_id)
+            .where(PermintaanUpgrade.status == "baru")
+            .order_by(PermintaanUpgrade.created_at.desc())
+        )
+    ).all()
+
+    perhatian: list[UsahaPerhatian] = []
+    batas_notif = await ambil_int(db, KUNCI_TRIAL_NOTIFIKASI_HARI, DEFAULT_TRIAL_NOTIFIKASI_HARI)
+    sinkron_terakhir = dict(
+        (await db.execute(select(Perangkat.toko_id, func.max(Perangkat.terakhir_sync)).group_by(Perangkat.toko_id))).all()
+    )
+    diblokir = [t for t in toko_semua if t.status == "diblokir"]
+    for t in diblokir[:3]:
+        perhatian.append(UsahaPerhatian(id=str(t.id), nama=t.nama, alasan="diblokir", keterangan=t.catatan_status or "Diblokir"))
+    for p, nama in menunggu[:3]:
+        perhatian.append(
+            UsahaPerhatian(id=str(p.toko_id), nama=nama, alasan="bayar_menunggu", keterangan="Pembayaran paket belum selesai")
+        )
+    for t in toko_semua:
+        if t.status == "diblokir":
+            continue
+        trial = await trial_toko(db, t.id)
+        if trial is not None and trial.aktif and trial.hari_tersisa <= batas_notif:
+            perhatian.append(
+                UsahaPerhatian(id=str(t.id), nama=t.nama, alasan="trial_berakhir", keterangan=f"Trial berakhir {trial.hari_tersisa} hari lagi")
+            )
+            continue
+        usia = (sekarang - (t.created_at if t.created_at.tzinfo else t.created_at.replace(tzinfo=UTC))).days
+        terakhir = sinkron_terakhir.get(t.id)
+        if terakhir is None and usia >= 3:
+            perhatian.append(UsahaPerhatian(id=str(t.id), nama=t.nama, alasan="belum_sinkron", keterangan=f"Belum pernah sinkron ({usia} hari)"))
+        elif terakhir is not None:
+            tersisa = (sekarang - (terakhir if terakhir.tzinfo else terakhir.replace(tzinfo=UTC))).days
+            if tersisa >= 14:
+                perhatian.append(
+                    UsahaPerhatian(id=str(t.id), nama=t.nama, alasan="lama_tidak_sinkron", keterangan=f"Tidak sinkron {tersisa} hari")
+                )
+
+    aktivitas = (
+        await db.execute(
+            select(AuditLog.created_at, AkunAdmin.nama, AuditLog.aksi, AuditLog.toko_id, Toko.nama)
+            .join(AkunAdmin, AkunAdmin.id == AuditLog.admin_id, isouter=True)
+            .join(Toko, Toko.id == AuditLog.toko_id, isouter=True)
+            .where(AuditLog.aksi.like("admin_%"))
+            .order_by(AuditLog.created_at.desc())
+            .limit(8)
+        )
+    ).all()
+
+    return StatistikOut(
+        usaha_per_bulan=[BulanJumlah(bulan=b, jumlah=v) for b, v in per_bulan.items()],
+        pendapatan_per_bulan=[BulanJumlah(bulan=b, jumlah=v) for b, v in pendapatan.items()],
+        pendapatan_total=total,
+        pembayaran_menunggu=len(menunggu),
+        usaha_diblokir=len(diblokir),
+        perhatian=perhatian[:8],
+        aktivitas=[
+            AktivitasAdmin(waktu=w, admin_nama=an, aksi=a, toko_id=str(tid) if tid else None, toko_nama=tn)
+            for w, an, a, tid, tn in aktivitas
+        ],
+    )

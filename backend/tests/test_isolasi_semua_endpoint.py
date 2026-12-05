@@ -73,6 +73,20 @@ ROUTE_DIKECUALIKAN: dict[tuple[str, str], str] = {
     ("POST", "/admin/usaha/{toko_id}/pengguna/{pengguna_id}/reset-pin"): _ALASAN_ADMIN,
     ("POST", "/admin/usaha/{toko_id}/pengguna/{pengguna_id}/aktifkan"): _ALASAN_ADMIN,
     ("POST", "/admin/usaha/{toko_id}/perangkat/{perangkat_id}/keluarkan"): _ALASAN_ADMIN,
+    ("GET", "/admin/usaha/{toko_id}/peran"): _ALASAN_ADMIN,
+    ("POST", "/admin/usaha/{toko_id}/pengguna"): _ALASAN_ADMIN,
+    ("PATCH", "/admin/usaha/{toko_id}/pengguna/{pengguna_id}"): _ALASAN_ADMIN,
+    ("DELETE", "/admin/usaha/{toko_id}/pengguna/{pengguna_id}"): _ALASAN_ADMIN,
+    ("POST", "/admin/usaha/{toko_id}/outlet"): _ALASAN_ADMIN,
+    ("PATCH", "/admin/usaha/{toko_id}/outlet/{outlet_id}"): _ALASAN_ADMIN,
+    ("GET", "/admin/paket/{paket_id}"): _ALASAN_ADMIN,
+    ("PATCH", "/admin/paket/{paket_id}"): _ALASAN_ADMIN,
+    ("PUT", "/admin/paket/{paket_id}/fitur"): _ALASAN_ADMIN,
+    ("DELETE", "/admin/paket/{paket_id}"): _ALASAN_ADMIN,
+    ("GET", "/admin/langganan"): _ALASAN_ADMIN,
+    ("PATCH", "/admin/langganan/{langganan_id}"): _ALASAN_ADMIN,
+    ("GET", "/admin/pembayaran"): _ALASAN_ADMIN,
+    ("POST", "/admin/pembayaran/{permintaan_id}/cek-status"): _ALASAN_ADMIN,
     ("PATCH", "/dapur/pesanan/{pesanan_id}/status"): (
         "Butuh setup kompleks (toko paket Bisnis + fitur tiket_dapur + "
         "stasiun_dapur + kategori tertaut + checkout sungguhan) hanya utk "

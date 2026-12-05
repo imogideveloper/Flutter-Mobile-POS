@@ -2,6 +2,7 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 import app.models  # noqa: F401 - registrasi semua tabel ke Base.metadata
@@ -9,6 +10,10 @@ from app.core.config import get_settings
 from app.routers import (
     admin_langganan,
     admin_usaha,
+    admin_usaha_kelola,
+    admin_paket,
+    auth_web,
+    admin_pembayaran,
     absensi,
     admin_auth,
     admin_dashboard,
@@ -72,6 +77,17 @@ async def _lifespan(_app: FastAPI):
 
 app = FastAPI(title=settings.app_name, lifespan=_lifespan)
 
+_asal_cors = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
+if _asal_cors:
+    # Token dikirim lewat header Authorization (bukan cookie), jadi kredensial browser tidak diperlukan.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=_asal_cors,
+        allow_credentials=False,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
 # Logo toko (tahap 4 bagian B.2) saat S3_BUCKET kosong (development) -
 # disajikan dari folder lokal `storage/` (lihat storage_service.py).
 # check_dir=False supaya startup tidak gagal kalau foldernya belum ada
@@ -122,6 +138,10 @@ app.include_router(audit.router)
 app.include_router(langganan.router)
 app.include_router(admin_langganan.router)
 app.include_router(admin_usaha.router)
+app.include_router(admin_usaha_kelola.router)
+app.include_router(admin_paket.router)
+app.include_router(auth_web.router)
+app.include_router(admin_pembayaran.router)
 app.include_router(admin_auth.router)
 app.include_router(admin_dashboard.router)
 app.include_router(admin_platform.router)

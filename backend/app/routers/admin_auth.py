@@ -32,6 +32,7 @@ from app.core.izin_admin import (
 from app.core.otp_store import OtpStore, get_otp_store
 from app.core.security import create_admin_token, hash_password, verify_password
 from app.models.audit import AuditLog
+from app.models.outlet import Toko
 from app.models.platform import AkunAdmin
 from app.services.audit_service import catat_audit
 
@@ -105,6 +106,8 @@ class AuditOut(BaseModel):
     id: uuid.UUID
     created_at: datetime
     admin_id: uuid.UUID | None
+    admin_nama: str | None = None
+    toko_nama: str | None = None
     toko_id: uuid.UUID | None
     pengguna_id: uuid.UUID | None
     aksi: str
@@ -286,12 +289,25 @@ async def daftar_audit(
     mulai: int = Query(default=0, ge=0),
     _: AdminKonteks = Depends(butuh_izin_admin(IZIN_AUDIT_LIHAT)),
     db: AsyncSession = Depends(get_db),
-) -> list[AuditLog]:
-    kueri = select(AuditLog).order_by(AuditLog.created_at.desc()).limit(batas).offset(mulai)
+) -> list[AuditOut]:
+    kueri = (
+        select(AuditLog, AkunAdmin.nama, Toko.nama)
+        .join(AkunAdmin, AkunAdmin.id == AuditLog.admin_id, isouter=True)
+        .join(Toko, Toko.id == AuditLog.toko_id, isouter=True)
+        .order_by(AuditLog.created_at.desc())
+        .limit(batas)
+        .offset(mulai)
+    )
     if toko_id is not None:
         kueri = kueri.where(AuditLog.toko_id == toko_id)
     if admin_id is not None:
         kueri = kueri.where(AuditLog.admin_id == admin_id)
     if aksi:
         kueri = kueri.where(AuditLog.aksi == aksi)
-    return list((await db.execute(kueri)).scalars().all())
+    hasil = []
+    for log, admin_nama, toko_nama in (await db.execute(kueri)).all():
+        item = AuditOut.model_validate(log)
+        item.admin_nama = admin_nama
+        item.toko_nama = toko_nama
+        hasil.append(item)
+    return hasil

@@ -21,7 +21,7 @@ from app.core.izin_admin import IZIN_DUKUNGAN_AKSI, IZIN_USAHA_LIHAT, IZIN_USAHA
 from app.core.jenis_usaha import JENIS_USAHA_FNB, normalisasi_jenis_usaha
 from app.core.no_hp import normalisasi_no_hp
 from app.core.security import hash_password
-from app.models.akun import Pengguna, Role
+from app.models.akun import AksesOutlet, Pengguna, Role
 from app.models.outlet import Langganan, Outlet, Perangkat, Toko
 from app.services.audit_service import catat_audit
 from app.services.status_usaha import STATUS_AKTIF, STATUS_DIBLOKIR
@@ -36,6 +36,9 @@ class PenggunaRingkas(BaseModel):
     no_hp: str | None
     aktif: bool
     punya_pin: bool
+    role_id: uuid.UUID | None = None
+    email: str | None = None
+    outlet_ids: list[uuid.UUID] = []
 
 
 class OutletRingkas(BaseModel):
@@ -132,6 +135,15 @@ async def detail_usaha(
     outlet = (
         await db.execute(select(Outlet).where(Outlet.toko_id == toko.id).order_by(Outlet.created_at))
     ).scalars().all()
+    akses: dict[uuid.UUID, list[uuid.UUID]] = {}
+    for pid, oid in (
+        await db.execute(
+            select(AksesOutlet.pengguna_id, AksesOutlet.outlet_id)
+            .join(Pengguna, Pengguna.id == AksesOutlet.pengguna_id)
+            .where(Pengguna.toko_id == toko.id)
+        )
+    ).all():
+        akses.setdefault(pid, []).append(oid)
     perangkat = (
         await db.execute(select(Perangkat).where(Perangkat.toko_id == toko.id).order_by(Perangkat.created_at))
     ).scalars().all()
@@ -154,7 +166,8 @@ async def detail_usaha(
         terdaftar=toko.created_at,
         pengguna=[
             PenggunaRingkas(
-                id=p.id, nama=p.nama, peran=peran, no_hp=p.no_hp, aktif=p.aktif, punya_pin=p.pin_hash is not None
+                id=p.id, nama=p.nama, peran=peran, no_hp=p.no_hp, aktif=p.aktif, punya_pin=p.pin_hash is not None,
+                role_id=p.role_id, email=p.email, outlet_ids=akses.get(p.id, []),
             )
             for p, peran in pengguna
         ],
