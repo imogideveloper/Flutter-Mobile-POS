@@ -52,3 +52,6 @@ export function unduhCsv(nama: string, baris: (string | number)[][]) {
   a.click()
   URL.revokeObjectURL(url)
 }
+
+const tanggalJam = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+export const fTanggalJam = (iso?: string | null) => (iso ? tanggalJam.format(new Date(iso)) : '-')

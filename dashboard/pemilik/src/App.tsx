@@ -11,7 +11,9 @@ import { Keuangan } from './pages/Keuangan'
 import { Langganan } from './pages/Langganan'
 import { Masuk } from './pages/Masuk'
 import { Penjualan } from './pages/Penjualan'
+import { Produk } from './pages/Produk'
 import { ProdukTerlaris } from './pages/ProdukTerlaris'
+import { Riwayat } from './pages/Riwayat'
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false, staleTime: 30_000 } },
@@ -41,7 +43,9 @@ export default function App() {
               >
                 <Route index element={<Beranda />} />
                 <Route path="penjualan" element={<Penjualan />} />
-                <Route path="produk" element={<ProdukTerlaris />} />
+                <Route path="riwayat" element={<Riwayat />} />
+                <Route path="terlaris" element={<ProdukTerlaris />} />
+                <Route path="produk" element={<Produk />} />
                 <Route path="karyawan" element={<Karyawan />} />
                 <Route path="keuangan" element={<Keuangan />} />
                 <Route path="langganan" element={<Langganan />} />

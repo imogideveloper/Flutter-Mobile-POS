@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { BarChart3, CreditCard, Home, Landmark, LogOut, Menu, Trophy, Users, X, type LucideIcon } from 'lucide-react'
+import { BarChart3, CreditCard, Home, Landmark, LogOut, Menu, Package, Receipt, Trophy, Users, X, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
@@ -9,7 +9,9 @@ import { useFilter } from '../lib/filter'
 const menu: { ke: string; label: string; ikon: LucideIcon; ujung?: boolean; izin?: string }[] = [
   { ke: '/', label: 'Beranda', ikon: Home, ujung: true },
   { ke: '/penjualan', label: 'Penjualan', ikon: BarChart3 },
-  { ke: '/produk', label: 'Produk terlaris', ikon: Trophy },
+  { ke: '/riwayat', label: 'Riwayat transaksi', ikon: Receipt },
+  { ke: '/terlaris', label: 'Produk terlaris', ikon: Trophy },
+  { ke: '/produk', label: 'Produk', ikon: Package, izin: 'produk.kelola' },
   { ke: '/keuangan', label: 'Keuangan', ikon: Landmark, izin: 'laporan.keuangan' },
   { ke: '/karyawan', label: 'Karyawan', ikon: Users },
   { ke: '/langganan', label: 'Paket langganan', ikon: CreditCard },
@@ -21,7 +23,7 @@ export function Layout() {
   const [terbuka, setTerbuka] = useState(false)
   // Periode dan outlet hanya berlaku untuk laporan, bukan untuk daftar karyawan atau paket.
   const { pathname } = useLocation()
-  const tampilFilter = ['/', '/penjualan', '/produk', '/keuangan'].includes(pathname)
+  const tampilFilter = ['/', '/penjualan', '/riwayat', '/terlaris', '/keuangan'].includes(pathname)
 
   return (
     <div className="min-h-full lg:flex">

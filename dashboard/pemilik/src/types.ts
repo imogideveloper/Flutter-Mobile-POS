@@ -102,3 +102,35 @@ export type PaketLangganan = {
 }
 
 export type CheckoutQris = { id: string; qr_string: string; jumlah_bayar: Desimal; status: string }
+
+export type Kategori = { id: string; nama: string; warna: string | null; urutan: number }
+
+export type Produk = {
+  id: string
+  kategori_id: string | null
+  sku: string | null
+  barcode: string | null
+  nama: string
+  deskripsi: string | null
+  tipe: string
+  hpp: Desimal
+  harga_jual: Desimal
+  aktif: boolean
+}
+
+export type Transaksi = {
+  id: string
+  outlet_id: string
+  nomor_struk: string
+  tanggal: string
+  status: string
+  subtotal: Desimal
+  total_diskon: Desimal
+  total_pajak: Desimal
+  total: Desimal
+  total_bayar: Desimal
+  total_refund: Desimal
+  status_bayar: string
+  sisa_tagihan: Desimal
+  alasan_void: string | null
+}
